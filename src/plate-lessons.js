@@ -1,0 +1,182 @@
+// Each prompt leaves the call to the umpire. The longer setup describes the
+// decisive detail for people using the text alternative to the animation.
+const article = 'https://www.littleleague.org/university/articles/'
+const zone = {
+  topic: 'Strike zone', occupied: [], outs: 1,
+  question: 'How do you call the pitch?',
+  choices: ['Ball', 'Strike'],
+  hint: 'Use the batter’s natural stance. Look at the whole ball as it passes over the plate.',
+  rule: 'Rule 2.00',
+  source: article + 'definition-little-league-strike-zone/',
+}
+const hit = {
+  topic: 'Hit by pitch', occupied: [], outs: 1,
+  question: 'What’s the ruling?',
+  choices: ['First base', 'Strike'],
+  hint: 'Call time on contact. Was there a swing? Was the pitch in the zone? Did the batter try to avoid it?',
+  rule: 'Rule 6.08(b)',
+  source: article + 'explanation-of-hit-by-a-pitch-rule/',
+}
+const tip = {
+  topic: 'Two-strike contact', occupied: [], outs: 1,
+  question: 'What happens to the batter?',
+  choices: ['Batter out', 'Keep batting'],
+  hint: 'Check for a bunt. On a swing, watch whether the ball goes sharply back and the catcher secures it in flight.',
+  rule: 'Rule 2.00',
+  source: article + 'foul-tip-mechanic/',
+}
+
+export const plateLessons = [
+  {
+    ...zone, id: 'zone-1', title: 'Clipping the corner',
+    prompt: 'The batter takes a pitch near the far edge of the plate. Look closely at the outside line.',
+    setup: 'The batter takes a waist-high pitch. The center of the ball is outside the plate, but part of the ball crosses the outside edge.',
+    answer: 1,
+    explanation: 'Part of the ball crosses the outside edge at waist height. Even a small overlap with the strike zone counts.',
+    cue: 'Edge of ball overlaps',
+  },
+  {
+    ...zone, id: 'zone-2', title: 'Working outside',
+    prompt: 'The catcher reaches across for a breaking pitch. The batter holds still.',
+    setup: 'At belt height the pitch passes wide of the outside edge. There’s a gap between the ball and the zone all the way across the plate.',
+    answer: 0,
+    explanation: 'The entire ball stays outside the width of home plate. Judge the pitch over the plate, even if the catcher pulls the mitt back toward the middle.',
+    cue: 'Gap outside the plate',
+  },
+  {
+    ...zone, id: 'zone-3', title: 'Down at the knees',
+    prompt: 'The batter takes a sinking pitch over the inside half. Use the batter’s normal stance to judge its height.',
+    setup: 'The ball is entirely below the tops of the batter’s knees as it crosses home plate. The batter does not swing.',
+    answer: 0,
+    explanation: 'In Little League Majors, the zone runs from the tops of the knees to the armpits in a natural stance. The entire ball passes below that lower limit.',
+    cue: 'Below the knee line',
+  },
+  {
+    ...hit, id: 'hit-1', title: 'Backing away',
+    prompt: 'A pitch runs inside. The batter keeps the bat back and tries to pull the front leg away.',
+    setup: 'A pitch well outside the zone hits the batter’s front leg despite an attempt to dodge it. There is no swing.',
+    answer: 0,
+    explanation: 'The ball is dead on contact. The batter tried to get out of the way, never swung and was hit outside the strike zone. Award first base.',
+    cue: 'No swing, inside pitch',
+  },
+  {
+    ...hit, id: 'hit-2', title: 'Off the knuckles',
+    prompt: 'One strike. The batter swings at an inside pitch. Follow the ball all the way to the grip.',
+    setup: 'With one strike, the batter swings. The ball hits the batting glove on the hand without touching the bat.',
+    answer: 1,
+    explanation: 'The hands are part of the batter’s body. The swing makes this strike two, and the ball is dead as soon as it touches the hand.',
+    cue: 'Swing and hand contact',
+    source: article + 'hey-blue-arent-the-hands-part-of-the-bat/',
+  },
+  {
+    ...hit, id: 'hit-3', title: 'Crowding the plate',
+    prompt: 'The batter stands close to home plate, elbow extended. There’s no swing on the first pitch.',
+    setup: 'The batter holds the bat back. The pitch is in the strike zone when it touches the elbow extending over the plate.',
+    answer: 1,
+    explanation: 'The ball becomes dead on contact. The elbow is in the strike zone, so the pitch counts as strike one and the batter stays at the plate.',
+    cue: 'Contact inside the zone',
+  },
+  {
+    ...tip, id: 'tip-1', title: 'Straight back',
+    prompt: 'Two strikes. The batter swings and just nicks the pitch. Track the catcher’s mitt.',
+    setup: 'With two strikes, the batter swings and nicks the ball sharply and directly into the catcher’s mitt. The catcher holds it securely.',
+    answer: 0,
+    explanation: 'The ball travels directly from bat to mitt and the catcher secures it. That makes it a foul tip, which counts as strike three. The ball stays live.',
+    cue: 'Foul tip held securely',
+  },
+  {
+    ...tip, id: 'tip-2', title: 'A faint nick',
+    prompt: 'Two strikes. A full swing sends the ball sharply backward off the bat. Watch for ground contact.',
+    setup: 'With two strikes, the batter swings and nicks the ball back into the mitt. It spills to the dirt before the catcher gains control.',
+    answer: 1,
+    explanation: 'A foul tip requires a catch. With the ball on the dirt, this is an ordinary foul ball. Call time and leave the count at two strikes.',
+    cue: 'Ball falls from mitt',
+  },
+  {
+    ...tip, id: 'tip-3', title: 'Squaring around',
+    prompt: 'Two strikes. The batter squares to bunt and deliberately meets the pitch with the bat.',
+    setup: 'The batter bunts with two strikes. The ball rolls untouched into foul territory behind home and stops there.',
+    answer: 0,
+    explanation: 'A foul bunt counts as a strike even with two strikes already on the batter. The ball is dead and the batter is out.',
+    cue: 'Foul bunt, strike three',
+    rule: 'Rule 6.05(c)',
+    source: article + 'you-make-the-call-did-that-batter-bail-out-or-swing/',
+  },
+]
+
+const drop = {
+  topic: 'Securing strike three', occupied: [], outs: 1,
+  question: 'Is the batter out or free to run?',
+  choices: ['Batter out', 'May run'],
+  hint: 'Watch for the first moment of control. Did the ball touch the ground before the catcher secured it?',
+  rule: 'Rule 6.05(b)',
+  source: article + 'hey-blue-is-that-a-catch-or-not/',
+}
+const interference = {
+  topic: 'Catcher’s interference', occupied: [], outs: 1,
+  hint: 'Check whether the swing hits the mitt. If the ball goes into play, follow every runner, including the batter.',
+  rule: 'Rule 6.08(c)',
+  source: article + 'defining-catchers-interference/',
+}
+
+export const plateEdgeLessons = [
+  {
+    ...drop, id: 'drop-1', title: 'Loose at the plate',
+    prompt: 'First base is open, one out. It’s called strike three. Keep watching the catcher after the pitch reaches the mitt.',
+    setup: 'With first open and one out, called strike three pops out of the catcher’s mitt and hits the dirt before the catcher gains control.',
+    answer: 1,
+    explanation: 'Touching the mitt does not complete a catch. With first open on this uncaught third strike, the batter can try for first. The defense still needs a putout.',
+    cue: 'Loose before control',
+    rule: 'Rule 6.09(b)',
+    source: article + 'uncaught-third-strike-obvious-mechanic/',
+  },
+  {
+    ...drop, id: 'drop-2', title: 'Starting the throw',
+    prompt: 'One out, bases empty. After called strike three the catcher reaches into the mitt to throw the ball back.',
+    setup: 'The catcher secures strike three, deliberately takes it from the mitt to throw, then drops the ball from the throwing hand.',
+    answer: 0,
+    explanation: 'The catcher completed the catch before deliberately transferring the ball. A drop while starting the throw does not undo the strikeout.',
+    cue: 'Control before release',
+  },
+  {
+    ...drop, id: 'drop-3', title: 'A second chance',
+    prompt: 'First base is empty. The catcher juggles a called third strike. Watch the space between the ball and the ground.',
+    setup: 'Called strike three pops up off the mitt. The catcher gets the mitt back under it and secures the ball before it touches the ground.',
+    answer: 0,
+    explanation: 'The ball can bobble and still be caught. The catcher controls it in the air, so strike three retires the batter.',
+    cue: 'Secured before landing',
+    source: 'https://www.littleleague.org/help-center/rule-2-00-definition-of-terms-on-defense-faqs/',
+  },
+  {
+    ...interference, id: 'interference-1', title: 'A reach too far',
+    prompt: 'The catcher reaches forward as the batter swings at the first pitch. Watch the barrel and the mitt.',
+    setup: 'The bat strikes the catcher’s mitt during the swing. The batter misses the pitch and no play follows.',
+    question: 'What does the batter get?',
+    choices: ['First base', 'Strike'],
+    answer: 0,
+    explanation: 'The catcher’s mitt interfered with the swing. Since the ball never went into play, call time and award first base to the batter.',
+    cue: 'Mitt blocks the swing',
+  },
+  {
+    ...interference, id: 'interference-2', title: 'Through the gap',
+    occupied: [1],
+    prompt: 'Runner on first. The swing clips the mitt, then the batter doubles and the runner reaches third.',
+    setup: 'Despite catcher’s interference, the batter doubles safely and the runner on first advances to third.',
+    question: 'How do you enforce interference?',
+    choices: ['Award first', 'Play stands'],
+    answer: 1,
+    explanation: 'Let the play finish. The batter reaches second and the runner reaches third. Everyone advanced at least one base, so both keep their gains.',
+    cue: 'Both runners advance',
+  },
+  {
+    ...interference, id: 'interference-3', title: 'A run or a base',
+    occupied: [3],
+    prompt: 'One out, runner on third. The swing clips the mitt. A fly is caught and the runner tags up and scores.',
+    setup: 'After catcher’s interference, the batter flies out. The runner on third legally tags up and scores.',
+    question: 'Which ruling applies?',
+    choices: ['Manager chooses', 'Play stands'],
+    answer: 0,
+    explanation: 'The batter never reached first. The offensive manager may immediately take the out and the run, or enforce interference. Enforcement puts the batter on first and returns the runner to third.',
+    cue: 'Out and run, or award',
+  },
+]

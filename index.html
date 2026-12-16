@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101e35">
+  <meta name="description" content="Make the call on animated baseball plays. Practice Little League Majors umpire decisions with slow-motion explanations.">
+  <link rel="icon" type="image/svg+xml" href="./ball.svg">
+  <title>Safe — Umpire practice</title>
+</head>
+<body>
+  <header></header>
+  <aside id="storage" role="status" hidden>Progress is available for this visit only. Enable browser storage to keep it.</aside>
+  <main id="main"></main>
+  <dialog aria-labelledby="settings-title"></dialog>
+  <noscript>Enable JavaScript to practice with animated plays.</noscript>
+  <script type="module">
+    if (location.protocol === 'file:' && !import.meta.env?.PROD) {
+      // Browsers block external modules on file URLs. Only follow the local
+      // shortcut when a standalone build has actually been generated.
+      const launcher = document.createElement('script')
+      launcher.src = './dist/open.js'
+      launcher.onerror = () => {
+        document.querySelector('main').textContent =
+          'To open Safe offline, run npm ci and npm run build in this folder, then refresh this page.'
+      }
+      document.body.append(launcher)
+    } else {
+      import('./src/app.js')
+    }
+  </script>
+</body>
+</html>

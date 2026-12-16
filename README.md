@@ -1,0 +1,102 @@
+# Safe
+
+Practice umpire calls for Little League Baseball Majors regular-season games. This independent training aid has 54 animated plays across 18 topics. Each topic has three variations. The rulings link to Little League guidance. Check local rules for other divisions and tournaments.
+
+Choose a round or topic from **All topics**. Each round has 18 plays, with a new situation on every turn through the six topics.
+
+| Round | Lessons |
+| --- | --- |
+| 1 · Fundamentals | Plays at first, tags at second, fair or foul, catches, uncaught third strikes, infield flies |
+| 2 · Game situations | Tagging up, force plays, scoring runs, strike zone, hit by pitch, two-strike contact |
+| 3 · At home plate | Batted balls off the plate, tags at home, batter’s box, missed-plate appeals, securing strike three, catcher’s interference |
+
+The force play examples and the force exception for scoring use the official Spanish edition of the Little League Baseball rulebook. All lesson text is in English.
+
+## Run locally
+
+Use Node 26 with npm.
+
+```sh
+npm ci
+npm run dev
+```
+
+Run `npm run build` for GitHub Pages. After the build, open the project’s `index.html` directly, copy `dist/safe.html` for offline use, or run `npm run preview` for the production site. The app needs no backend, account or remote assets. Saved calls, attempts, bookmarks and preferences use local storage. Browsers may restrict storage for local files or private sessions. In that case the app keeps progress in memory for the visit.
+
+## Teach a play
+
+Pick a variation from the play library. Use the scrubber, expanded view and quarter-speed playback to isolate the decision. Each answer replays the scene with highlights. Reduced-motion mode starts on the deciding frame. Use **Save SVG** after a call to download a self-contained, looping illustration with the ruling. Open it in a browser or embed it as an image. Some slide apps only display a still frame.
+
+The question bank in `src/plays.js` groups the original plays with the three `*-lessons.js` modules. Keep IDs stable because saved responses refer to them. Browsers with a complete original session resume at the first new round. Individual topic sessions keep their place.
+
+## Photo replays
+
+Each of the 54 plays opens with a six-second sequence of AI-generated baseball stills. The players change pose at cuts. Canvas draws the baseball along timed paths, moves the camera and adds review highlights after an answer. Scenarios reuse views of the same action. Compare the score, contact order and ball position across variations. No game footage, video generation service or account is required.
+
+Each of the 146 transitions between the original 200 shots now has two intermediate poses. The resulting 492 shots draw on 207 distinct stills from 53 WebP sheets. The web player fetches the sheets needed for the current play. The standalone file embeds all of them. A photo load failure switches to 3D or a diagram.
+
+### Ball size and motion
+
+The photo player renders the ball separately. Its modeled 37 mm radius corresponds to a [regulation baseball](https://static.wbsc.org/uploads/federations/279/documents/82e59137-638c-0f0f-73d7-bd0870f25534.pdf#page=13). The ball has shaded leather, a continuous seam, 108 stitch pairs and a contact shadow near the dirt. The seam rotation follows distance traveled, so scrubbing and pausing give the same result as playback.
+
+In `src/film/motion.js`, image position and apparent radius at release and contact define a flight through a virtual camera. The 3D solver uses gravity, drag and [spin-dependent lift](https://baseball.physics.illinois.edu/trackman/spinaxis.pdf#page=1). A separate teaching clock stretches each play to six seconds. Rolls, hand transfers and uncalibrated views use timed image coordinates. The photographs are generated and the camera, flight durations and contact locations are estimated. Expect some changes in pose or framing across cuts.
+
+### Review the stills
+
+Open **Scenes** to start with the current practice play, or go directly to a shot using a fragment like `#scenes/first-1/3`. Pick a play or a thumbnail. **Start** and **End** show the clean images on either side of the selected shot. Drag the slider to check the ball path, or use **Save PNG** for the displayed frame. **Next shot** continues through the whole course.
+
+Mark each shot **Pending**, **Needs work** or **Ready** and add notes. The counters let you revisit pending or flagged shots. Reviews stay in this browser, separate from practice progress. **Export review** downloads the decisions, notes, timestamps and filenames for all 54 plays as JSON. No action in this screen generates video or sends images or notes to a service.
+
+After replacing a WebP sheet, run `node scripts/photo-versions.js` to refresh its fingerprint. Changing a photograph, shot definition or cut time returns affected reviews to Pending and keeps their notes.
+
+### Export frames for editing
+
+```sh
+npm run export:frames
+# Or export just the plays you want
+npm run export:frames -- first-1 first-2 first-3
+```
+
+Open `test-results/frames/index.html` to review the shots side by side. Each pair links to full 768 × 512 PNGs with the ball in place. A full export writes 984 PNGs. The export removes score graphics, captions, strike zones and review marks. Each run replaces the gallery and manifest for the selected plays. Copy anything you want to keep before running Playwright, which clears its results directory.
+
+`test-results/frames/manifest.json` records each play ID, situation, cue, first and last frame paths and an ordered shot list. Each shot has a start time, end time and both frame paths. Use the exit and entry frames to inspect the contact order across cuts, especially between home and second on a time play. This command runs locally and sends nothing to an external service.
+
+`src/film/story.js` selects the sequence for a play. The `at` value places the shot on the normalized six-second clock. The `cell` index counts from zero across each row of a photo sheet. A ball key is `[shotTime, x, y, radius]` in the 768 × 512 frame. A review ring is `[x, y, radius, shotTime]`. The player and the exporter share the drawing code in `src/film/render.js`. The `mid-*.js` modules supply two intermediate shots per cut. Unless a shot specifies a new track for a different angle, `timeline.js` keeps its ball, zoom and highlights on the original shot clock.
+
+## 3D plays
+
+Choose **Practice settings → 3D motion** for continuous movement with Three.js and WebGL 2. **Diagram** selects the lightweight SVG view. Playback switches to diagrams if WebGL cannot create a context, loses it or cannot decode the field textures. Downloadable teaching clips always use the illustrations in `src/art/`.
+
+The 3D player and equipment meshes are built from custom geometry, with procedural body poses and two-bone inverse kinematics. The photoreal field backdrops and infield surface are original AI-generated textures embedded in the build. Players remain modeled game characters. The animation uses authored timing, without motion capture.
+
+- `src/three/world.js` builds the scene, camera, lighting and replay marks. Each play can be sampled directly with `frame(normalizedTime, explained)`. Release its meshes with `dispose()` when changing plays.
+- `athlete.js`, `uniform.js`, `face.js` and `equipment.js` build a reusable rig. All distances are in meters. Positive Y is up, positive Z is the player’s neutral forward direction. Poses use right and left joint targets in that order.
+- `sidelines.js`, `pitches.js`, `diamond.js` and `overhead.js` set the poses and camera for each play. The replay clock slows approaching contact. Positions depend on elapsed time, so seeking and changing playback speed preserve the call.
+- `physics.js` integrates gravity, quadratic drag and a spin-dependent lift term at steps no longer than 1/240 second. The launch velocity is solved against the scripted reception point and arrival time. Short free falls, ground rebounds, transfers and slides have separate phases. Contact times, coefficients, and catch outcomes are teaching assumptions. This is not a calibrated measurement system.
+
+The diamond uses the [Little League field dimensions](https://www.littleleague.org/league-officials/field-specifications/). Flight modeling draws on [Nathan’s simplified drag model](https://baseball.physics.illinois.edu/DragTPTMay2014.pdf).
+
+## Inspect the players outside the browser
+
+Run `npm run render:rig` to draw nine sample poses and grip details to `test-results/rig.png`. The Node script rasterizes the game's posed Three.js triangles on the CPU. It isolates a player under neutral lighting so you can see the joints and equipment without a backdrop or replay graphics. It needs no graphics driver, browser or network after installation.
+
+To compare the same grip from two angles and examine the catcher’s transfer, run
+
+```sh
+npm run render:rig -- test-results/grips.png tip-1:batter:.53:0:bat tip-1:batter:.53:-90:bat drop-2:catcher:.823:0:right
+```
+
+Each view uses `play:role:time:yaw:focus:tilt`. Time is the normalized scene time passed to `frame` before playback retiming. Angles are in degrees. Focus defaults to `body` and also accepts `bat`, `left`, `right` or `mitt`. The optional `SIZE` and `COLS` environment variables set the panel width in pixels and the number of columns.
+
+The rig keeps bone lengths fixed. The pelvis moves to accommodate foot placement, the shoulder follows an extended arm, and the elbow skin and jersey deform as the joints turn. The hands use separate grip and relaxed shapes. Test new poses with `npm test` to check for unreachable targets, then inspect the release and the frames on either side.
+
+## Verify and publish
+
+```sh
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+The workflow builds and tests PRs. Pushes to main, including merges, deploy the verified dist directory to GitHub Pages. Select **GitHub Actions** as the [Pages publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site). Only the deployment job has Pages write permission. After deployment, a mobile Chrome check visits the public URL, verifies the revision and exercises an answer, replay and scene preview.

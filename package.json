@@ -1,0 +1,24 @@
+{
+  "name": "safe-umpire-practice",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build --base=./ && node scripts/standalone.js",
+    "preview": "vite preview",
+    "render:rig": "node scripts/render-rig.js",
+    "test": "node --test tests/*.test.js",
+    "test:e2e": "playwright test",
+    "export:frames": "node scripts/export-frames.js"
+  },
+  "dependencies": {
+    "@fontsource/inter": "5.3.0",
+    "@fontsource/montserrat": "5.3.0",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "0.1.100",
+    "@playwright/test": "1.58.1",
+    "vite": "6.4.5"
+  }
+}
