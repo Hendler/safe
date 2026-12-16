@@ -1,5 +1,6 @@
 // Shared 24px line icons, inheriting button states.
 const shapes = {
+  exams:'<path d="M7 5H4v17h16V5h-3M8 3h8v4H8zM8 14l3 3 5-6"/>',
   practice:'<path d="M2 4h20v11l-10 7-10-7z"/><path d="M7 10l3 3 6-6"/>',
   library:'<rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/>',
   scenes:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4m10 0h4M3 16h4m10 0h4M7 12h10"/>',

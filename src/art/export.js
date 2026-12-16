@@ -1,3 +1,4 @@
+import {credit} from '../film/credit.js'
 import { environment, playTime, scene, camera, situation, cueTime, svgAttrs } from './scene.js'
 
 // A standalone SVG for lesson pages and slide decks. Cache the scenery and
@@ -21,7 +22,7 @@ export function teachingClip(play) {
     </g>`)
   }
   return `<svg ${svgAttrs} width="960" height="720" viewBox="0 0 960 720" font-family="sans-serif" font-weight="bold" font-size="25">
-    <title>${title}</title><desc>${explanation} ${rule}.</desc>
+    <metadata>${credit}</metadata><title>${title}</title><desc>${explanation} ${rule}.</desc>
     <style>
       .frame { visibility:hidden }
       .last { visibility:visible }

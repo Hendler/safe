@@ -1,3 +1,4 @@
+import {paintBoard} from '../academy/board.js'
 import { drawBall } from './baseball.js'
 import { ballAt } from './motion.js'
 export { position } from './motion.js'
@@ -32,6 +33,11 @@ export function paint(ctx,image,shot,local,explained=false,clean=false) {
   const w=image.width/grid,h=image.height/grid
   ctx.save()
   ctx.scale(ctx.canvas.width/768,ctx.canvas.height/512)
+  if(shot.board) {
+    paintBoard(ctx,shot.board,local,explained && !clean)
+    ctx.restore()
+    return
+  }
   ctx.translate((1-scale)*x,(1-scale)*y)
   ctx.scale(scale,scale)
   // Trim the seam between adjacent photos.

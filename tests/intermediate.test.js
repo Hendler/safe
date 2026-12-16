@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {createCanvas} from '@napi-rs/canvas'
-import {lineup} from '../src/game.js'
+import {byId, lineup} from '../src/game.js'
 import {originals, story} from '../src/film/story.js'
 import {ballAt, position} from '../src/film/motion.js'
 import {drawBall} from '../src/film/baseball.js'
@@ -12,13 +12,15 @@ const near = (actual, expected, tolerance = 1e-6) =>
   assert.ok(Math.abs(actual - expected) < tolerance, actual + ' vs ' + expected)
 
 test('every original cut keeps its timing and gains two different in-between poses', () => {
-  let anchors = 0, added = 0
+  const original = {anchors:0, added:0}, academy = {anchors:0, added:0}
   for (const id of lineup) {
     const base = originals(id), shots = story(id)
+    const counts = byId.get(id).beats ? academy : original
+    if (counts === academy) assert.equal(base.length, 2, id)
     assert.equal(shots.length, 3 * base.length - 2, id)
     for (const [index, shot] of base.entries()) {
       const [a, b, c, d] = shots.slice(3 * index)
-      anchors++
+      counts.anchors++
       assert.equal(photo(a), photo(shot), id)
       assert.equal(a.at, shot.at)
       assert.equal(a.source, index)
@@ -28,7 +30,7 @@ test('every original cut keeps its timing and gains two different in-between pos
       assert.deepEqual([b.step, c.step], [1, 2])
       assert.notEqual(photo(b), photo(c), id)
       for (const frame of [b, c]) {
-        added++
+        counts.added++
         assert.equal(frame.source, index)
         assert.notEqual(photo(frame), photo(a), id)
         assert.notEqual(photo(frame), photo(d), id)
@@ -38,7 +40,8 @@ test('every original cut keeps its timing and gains two different in-between pos
       }
     }
   }
-  assert.deepEqual({anchors, added}, {anchors:200, added:292})
+  assert.deepEqual(original, {anchors:200, added:292})
+  assert.deepEqual(academy, {anchors:252, added:252})
 })
 
 test('same-camera inserts preserve the position, scale and spin of the continuous track', () => {

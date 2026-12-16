@@ -36,20 +36,21 @@ export function chime(correct) {
   note(correct?784:247,.1,.3)
 }
 
-function scoreBug(id) {
-  const {outs,occupied,label}=situation(id)
+function scoreBug(play) {
+  const {id}=play
+  const {outs,occupied,label}=situation(id,play)
   return `<div class="bug${id.startsWith('box-')?' box-view':''}" aria-label="${outs} out${outs===1?'':'s'}, ${label}">
     <div class="bases" aria-hidden="true">${[1,2,3].map(n=>`<i class="${occupied.includes(n)?'occupied':''}"></i>`).join('')}</div>
     <span>${outs} OUT${outs===1?'':'S'}</span></div>`
 }
 
-export function mountReplay(host,play,state,explained,save) {
+export function mountReplay(host,play,state,explained,save,limit=null) {
   const {id}=play
-  let film=!state.three && !state.diagram
+  let film=(!state.three || !!play.beats) && !state.diagram
   const duration=film?6000:4000
   const startAuto=!reduced.matches && (state.autoplay || explained)
   host.innerHTML=`<div class="broadcast">
-    ${scoreBug(id)}
+    ${scoreBug(play)}
     <span class="shot-caption">Loading play…</span>
     ${explained?`<div class="replay-label">Replay</div><div class="cue ${/^(fly|force)-/.test(id)?'low':id.startsWith('time-')?'middle':''}" hidden>${play.cue}</div>`:''}
     </div>
@@ -66,9 +67,15 @@ export function mountReplay(host,play,state,explained,save) {
   const picture=get('[role=img]')
   const toggle=get('[data-video=toggle]'), expand=get('[data-video=expand]')
   const timeline=get('.timeline'), clock=get('.clock'), speed=get('.speed select'), cue=get('.cue')
+  const restart=get('[data-video=replay]')
+  if(limit) {
+    timeline.disabled=true
+    get('.speed').hidden=true
+    restart.disabled=!limit.remaining
+  }
   const events=new AbortController()
   const options={signal:events.signal}
-  let running=false,frame=0,elapsed=startAuto?0:duration,last=0,expanded=false
+  let running=false,frame=0,elapsed=limit?limit.position*duration:startAuto?0:duration,last=0,expanded=false
   let gfx,field,action
   function fallback() {
     gfx?.stop()
@@ -83,7 +90,11 @@ export function mountReplay(host,play,state,explained,save) {
     gfx?.stop()
     film=false
     host.classList.remove('film')
-    gfx=state.diagram?null:mount3D(picture,id,fallback)
+    if(play.beats) {
+      host.classList.add('film')
+      get('.shot-caption').textContent=play.topic
+    }
+    gfx=state.diagram||play.beats?null:mount3D(picture,id,fallback)
     host.classList.toggle('three-d',!!gfx)
     if(!gfx) fallback()
     else draw(elapsed)
@@ -111,7 +122,7 @@ export function mountReplay(host,play,state,explained,save) {
     clock.textContent=`0:0${Math.floor(elapsed/1000)} / 0:0${duration/1000}`
     timeline.setAttribute('aria-valuetext',`${(elapsed/1000).toFixed(1)} of ${duration/1000} seconds`)
     if (cue) {
-      cue.hidden=t<(film?.84:cueTime(id))
+      cue.hidden=t<(play.beats&&film?.89:film?.84:cueTime(id))
       get('.replay-label').hidden=!cue.hidden
       get('.bug').classList.toggle('hot',!cue.hidden && /^(third|fly)/.test(id))
     }
@@ -132,8 +143,20 @@ export function mountReplay(host,play,state,explained,save) {
     cancelAnimationFrame(frame)
     running=yes
     label(toggle,yes?'Pause':'Play',yes?'pause':'play')
-    if (!yes) return
-    if (elapsed>=duration) draw(0)
+    if (!yes) {
+      limit?.remember(elapsed/duration)
+      toggle.disabled=!!limit && elapsed>=duration && !limit.remaining
+      return
+    }
+    if (elapsed>=duration) {
+      if(limit) {
+        if(!limit.remaining) return setRunning(false)
+        restart.disabled=true
+        limit.remaining--
+        limit.onReplay()
+      }
+      draw(0)
+    }
     last=performance.now()
     frame=requestAnimationFrame(tick)
   }
@@ -147,15 +170,26 @@ export function mountReplay(host,play,state,explained,save) {
   }
   get('.speed span').textContent=state.speed+'×'
   speed.addEventListener('change',()=>{
+    if(limit) return
     state.speed=Number(speed.value)
     get('.speed span').textContent=state.speed+'×'
     save()
   })
   toggle.onclick=()=>setRunning(!running)
-  picture.onclick=()=>setRunning(!running)
-  get('[data-video=replay]').onclick=()=>{ draw(0); setRunning(true) }
+  picture.onclick=()=>toggle.click()
+  restart.onclick=()=>{
+    if(limit) {
+      if(!limit.remaining) return
+      limit.remaining--
+      restart.disabled=true
+      limit.onReplay()
+    }
+    draw(0)
+    setRunning(true)
+  }
   expand.onclick=()=>setExpanded(!expanded)
   timeline.oninput=()=>{
+    if(limit) return
     const ms=Number(timeline.value)
     setRunning(false)
     draw(ms)
@@ -163,11 +197,11 @@ export function mountReplay(host,play,state,explained,save) {
   document.addEventListener('keydown',event=>{
     if (event.key==='Escape' && expanded) setExpanded(false)
     if (event.target!==document.body || event.metaKey || event.altKey || event.ctrlKey) return
-    if (event.code==='Space') { event.preventDefault(); setRunning(!running) }
+    if (event.code==='Space') { event.preventDefault(); toggle.click() }
   },options)
   document.addEventListener('visibilitychange',()=>{if(document.hidden) setRunning(false)},options)
   reduced.addEventListener('change',()=>{
-    if (reduced.matches) { setRunning(false); draw(duration) }
+    if (reduced.matches) { if(!limit) draw(duration); setRunning(false) }
   },options)
   if(film) {
     host.classList.add('film')
@@ -178,8 +212,10 @@ export function mountReplay(host,play,state,explained,save) {
   }
   if(!gfx) showMotion()
   else draw(elapsed)
-  setRunning(startAuto)
+  setRunning(startAuto&&(!limit||elapsed<duration))
+  if(limit) window.addEventListener('pagehide',()=>limit.remember(elapsed/duration),options)
   return ()=>{
+    limit?.remember(elapsed/duration)
     gfx?.stop()
     events.abort()
     cancelAnimationFrame(frame)

@@ -82,7 +82,7 @@ test('library bookmarks survive reload and open the selected variation', async (
   const library = page.getByRole('link', { name: 'Play library' })
   await library.click()
   const tiles = page.getByRole('article')
-  await expect(tiles).toHaveCount(54)
+  await expect(tiles).toHaveCount(180)
   await topic(page).selectOption(play.topic)
   await expect(tiles).toHaveCount(3)
   const tile = tiles.filter({ hasText: play.title })
@@ -98,37 +98,41 @@ test('library bookmarks survive reload and open the selected variation', async (
   await button(page, 'Saved').click()
   await expect(tiles).toHaveCount(0)
   await button(page, 'All plays').click()
-  await expect(tiles).toHaveCount(54)
+  await expect(tiles).toHaveCount(180)
 })
 
-test('all 54 plays explain the call, then only the missed play is retried', async ({ page }) => {
+test('all 180 plays explain the call, then only the missed play is retried', async ({ page }) => {
   test.setTimeout(480_000)
   await page.setViewportSize({width:390,height:844})
   await page.emulateMedia({reducedMotion:'reduce'})
-  // Keep full-course WebGL coverage in addition to the photo replay tests.
+  // In 3D mode the original 54 plays use WebGL. The remaining 126 must
+  // decode their own photos instead of displaying a generic 3D scene.
   await page.addInitScript(()=>localStorage.getItem('safe.practice.v1') ||
     localStorage.setItem('safe.practice.v1',JSON.stringify({three:true})))
   const remaining = new Map(plays.map(play => [play.title, play]))
   await page.goto('/')
-  await expect(scorecard(page).getByRole('button')).toHaveCount(54)
-  for (let i = 0; i < 54; i++) {
+  await expect(scorecard(page).getByRole('button')).toHaveCount(180)
+  for (let i = 0; i < plays.length; i++) {
     const title = await call(page).getByRole('heading').innerText()
     const play = remaining.get(title)
     expect(play, 'Missing or duplicate play: ' + title).toBeDefined()
     remaining.delete(title)
     await expect(page.getByRole('img', { name: play.setup })).toBeVisible()
-    await expect(page.locator('canvas.field'), play.id).toBeVisible()
+    const canvas = page.locator(play.beats ? 'canvas.filmfield[data-shot]' : 'canvas.field:not(.filmfield)')
+    await expect(canvas, play.id).toBeVisible()
     const choice = i === 0 ? 1 - play.answer : play.answer
     await button(call(page), play.choices[choice]).click()
     await expect(call(page).getByRole('heading')).toHaveText(play.choices[play.answer])
     await expect(call(page)).toContainText(play.explanation)
     await expect(call(page).getByRole('link', { name: play.rule })).toHaveAttribute('href', play.source)
     await timeline(page).press('End')
-    await expect(page.getByText(play.cue, { exact: true })).toBeVisible()
-    await expect(page.locator('canvas.field'), play.id+' replay').toBeVisible()
-    await button(page, i === 53 ? 'See results' : 'Next play').click()
+    await expect(page.locator('.cue')).toHaveText(play.cue)
+    await expect(page.locator('.cue')).toBeVisible()
+    await expect(canvas, play.id+' replay').toBeVisible()
+    await button(page, i === plays.length - 1 ? 'See results' : 'Next play').click()
   }
-  await expect(page.getByRole('heading', { name: '53 of 54 correct' })).toBeVisible()
+  expect(remaining.size).toBe(0)
+  await expect(page.getByRole('heading', { name: '179 of 180 correct' })).toBeVisible()
   await page.reload()
   await button(page, 'Retry missed plays').click()
   await expect(scorecard(page).getByRole('button')).toHaveCount(1)
@@ -137,9 +141,9 @@ test('all 54 plays explain the call, then only the missed play is retried', asyn
   await button(page, 'See results').click()
   await expect(page.getByRole('heading', { name: '1 of 1 correct' })).toBeVisible()
   await page.getByRole('link', { name: 'Progress' }).click()
-  await expect(page.getByText('54 / 54', { exact: true })).toBeVisible()
-  await expect(page.getByText('55', { exact: true })).toBeVisible()
-  await expect(page.getByText('98%', { exact: true })).toBeVisible()
+  await expect(page.getByText('180 / 180', { exact: true })).toBeVisible()
+  await expect(page.getByText('181', { exact: true })).toBeVisible()
+  await expect(page.getByText('99%', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: /Retry missed/ })).toHaveCount(0)
 })
 

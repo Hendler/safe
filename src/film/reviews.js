@@ -1,12 +1,16 @@
 import {byId, lineup} from '../game.js'
 import {story} from './story.js'
 import {photoVersions} from './photo-versions.js'
+import {routes} from '../academy/paths.js'
+import {credit} from './credit.js'
 
 export const reviewKey = 'safe.film.reviews.v1'
 const statuses = ['pending', 'revise', 'ready']
 const durationSeconds = 6
 // Bump when the baseball's appearance changes independently of its track.
 const ballRendererVersion = 2
+// Increment for changes to board geometry, motion or styling.
+const boardRendererVersion = 1
 const seconds = at => Math.round(at * durationSeconds * 1000) / 1000
 
 // Both sides of a cut have the same time but refer to distinct PNGs.
@@ -32,7 +36,11 @@ const catalog = new Map(lineup.map(id => {
     // needs a fresh decision, while the note still belongs to this slot.
     // Ignore insignificant variation in floating-point math across browsers.
     if (shot.phase != null) shot.phase = Number(shot.phase.toFixed(7))
-    const signature = [id, slot, photoVersions[shot.sheet], shot, sequence[index + 1]?.at ?? 1]
+    const play = byId.get(id)
+    const visual = shot.board
+      ? [boardRendererVersion, ballRendererVersion, routes(play), play.title, play.beats]
+      : photoVersions[shot.sheet]
+    const signature = [id, slot, visual, shot, sequence[index + 1]?.at ?? 1]
     if (shot.ball) signature.push(ballRendererVersion)
     return {
       key: `${id}:${slot}`,
@@ -99,5 +107,5 @@ export function reviewReport(reviews) {
     return {id, title, setup, cue, durationSeconds,
       firstFrame: shots[0].startFrame, lastFrame: shots.at(-1).endFrame, shots}
   })
-  return {width: 768, height: 512, summary: reviewSummary(reviews), plays}
+  return {credit, width: 768, height: 512, summary: reviewSummary(reviews), plays}
 }

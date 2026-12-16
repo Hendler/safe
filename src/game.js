@@ -24,9 +24,10 @@ export function restore(raw) {
   if (!data || typeof data !== 'object') return state
   state.saved=validIds(data.saved)
   const ids=validIds(data.session)
-  // The original full course became the first round. Extend only that
-  // legacy session. A deliberately selected round should stay selected.
-  const extend=data.catalogSize==null && sameIds(ids,drills[0].ids)
+  // Only a prior full-course session grows. Keep custom drills, retries
+  // and intentionally filtered rounds in their original order.
+  const extend=(data.catalogSize==null && sameIds(ids,drills[0].ids)) ||
+    (data.catalogSize===54 && sameIds(ids,lineup.slice(0,54)))
   if (ids.length && !extend) state.session=ids
   if (Number.isInteger(data.cursor) && state.session[data.cursor]) state.cursor=data.cursor
   for (const id of lineup) {

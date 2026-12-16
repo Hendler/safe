@@ -1,5 +1,6 @@
 import { expect,test } from '@playwright/test'
-import { lineup } from '../src/game.js'
+import { byId, lineup } from '../src/game.js'
+import { story } from '../src/film/story.js'
 
 test.use({ viewport:{width:480,height:900} })
 
@@ -56,7 +57,7 @@ test('a device without WebGL retains playback and annotated feedback',async ({pa
 })
 
 test('every lesson has a six-second photo sequence, a seekable opening and a marked review',async ({page})=>{
-  test.setTimeout(180_000)
+  test.setTimeout(360_000)
   await page.setViewportSize({width:360,height:780})
   const errors=[]
   page.on('pageerror',error=>errors.push(error.message))
@@ -64,13 +65,16 @@ test('every lesson has a six-second photo sequence, a seekable opening and a mar
   const film=page.locator('canvas.filmfield[data-shot]')
   const seek=page.getByRole('slider')
   const pixels=()=>film.evaluate(canvas=>canvas.toDataURL())
+  let shots=0
   for(const [i,id] of lineup.entries()){
     await page.locator('[data-do=jump]').nth(i).click()
+    await expect(page.locator('.call-card h2')).toHaveText(byId.get(id).title)
     await expect(film,id).toBeVisible()
     await expect(seek).toHaveValue('6000')
     const end=await film.getAttribute('data-shot')
-    expect(Number(end),id).toBeGreaterThan(0)
-    const before=i===0 ? await pixels() : null
+    expect(Number(end),id).toBe(story(id).length-1)
+    shots+=Number(end)+1
+    const before=i===0 || id==='check-3' ? await pixels() : null
     await seek.press('Home')
     await expect(film,id).toHaveAttribute('data-shot','0')
     await page.locator('[data-do=answer]').first().click()
@@ -79,6 +83,7 @@ test('every lesson has a six-second photo sequence, a seekable opening and a mar
     if(before) expect(before).not.toBe(await pixels())
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),id).toBe(true)
   }
+  expect(shots).toBe(996)
   expect(errors).toEqual([])
 })
 
@@ -94,6 +99,24 @@ test('a missing photo retains an interactive diagram when 3D is unavailable',asy
   await expect(page.locator('svg.field')).toBeVisible()
   await page.locator('[data-do=answer]').first().click()
   await expect(page.locator('svg.field')).toBeVisible()
+  await expect(page.locator('.cue')).toBeVisible()
+  await page.getByRole('slider').press('Home')
+  await expect(page.locator('.cue')).toBeHidden()
+})
+
+test('a missing academy photo switches to its own diagram even on a WebGL device',async ({page})=>{
+  const play=byId.get('check-3')
+  await page.route('**/ac-bat*.webp',route=>route.abort())
+  await page.addInitScript(id=>{
+    localStorage.setItem('safe.practice.v1',JSON.stringify({three:true,session:[id]}))
+  },play.id)
+  await page.goto('/')
+  const picture=page.getByRole('img',{name:play.setup})
+  const diagram=picture.locator('svg.field')
+  await expect(diagram).toBeVisible()
+  await page.locator('[data-do=answer]').first().click()
+  await expect(diagram).toBeVisible()
+  await expect(page.locator('.cue')).toHaveText(play.cue)
   await expect(page.locator('.cue')).toBeVisible()
   await page.getByRole('slider').press('Home')
   await expect(page.locator('.cue')).toBeHidden()

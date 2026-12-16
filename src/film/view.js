@@ -27,8 +27,10 @@ export function loadSheet(sheet) {
 export function poster(id) {
   const shots=story(id)
   // Vary the preview across the three situations in a topic.
-  const preview=[.38,.55,.24][Number(id.at(-1))-1]
-  const {cell,grid=2,sheet}=sample(shots,preview).shot
+  const variation=Number(id.at(-1))-1
+  const {cell,grid=2,sheet}=shots.at(-1).board
+    ? shots[variation]
+    : sample(shots,[.38,.55,.24][variation]).shot
   return {src:url(sheet),size:grid*100,left:cell%grid*100,top:Math.floor(cell/grid)*100}
 }
 

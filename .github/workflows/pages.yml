@@ -27,6 +27,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+        env:
+          VITE_SOURCE_SHA: ${{ github.sha }}
       - name: Stamp the deployed page with the tested revision
         run: sed -i "s|<head>|<head><meta name='revision' content='$GITHUB_SHA'>|" dist/index.html
       - run: npm run test:e2e

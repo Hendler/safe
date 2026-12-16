@@ -3,16 +3,18 @@ import assert from 'node:assert/strict'
 import {hash} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
 import {createCanvas, loadImage} from '@napi-rs/canvas'
-import {lineup} from '../src/game.js'
+import {byId, lineup} from '../src/game.js'
 import {story} from '../src/film/story.js'
 import {sample, position, paint} from '../src/film/render.js'
 
 const loadSheet = name => loadImage(fileURLToPath(new URL(`../src/film/${name}.webp`, import.meta.url)))
 
 test('every lesson opens at zero, cuts on the exact boundary and holds the final shot', () => {
-  assert.equal(new Set(lineup).size, 54)
+  assert.equal(new Set(lineup).size, 180)
   for (const id of lineup) {
     const shots = story(id)
+    const {beats} = byId.get(id)
+    if (beats) assert.deepEqual(shots.slice(0, 3).map(shot => shot.caption), beats, id)
     assert.equal(shots?.[0]?.at, 0, id)
     assert.equal(sample(shots, -.1).local, 0, id)
     for (const [index, shot] of shots.entries()) {
@@ -60,6 +62,7 @@ function thumbnail() {
 
 test('every story renders distinct photos and a visible review annotation', async () => {
   const sheets = new Map()
+  const decisions = new Set()
   const frame = thumbnail()
   for (const id of lineup) {
     const photos = new Set()
@@ -72,11 +75,20 @@ test('every story renders distinct photos and a visible review annotation', asyn
       assert.ok(Number.isInteger(cell) && cell >= 0 && cell < grid * grid, id)
       // Changing the camera or moving the ball alone must not count as a new photo.
       photos.add(frame(image, {cell, grid, zoom:[1, 1]}, 0))
-      if (shot.rings?.length && frame(image, shot, 1) !== frame(image, shot, 1, true)) annotated = true
+      if (shot.board) {
+        const decision = frame(image, shot, 1)
+        assert.notEqual(decision, frame(image, shot, 0), id)
+        assert.notEqual(decision, frame(image, shot, 1, true), id)
+        assert.equal(decision, frame(image, shot, 1, true, true), id)
+        assert.ok(!decisions.has(decision), 'Duplicate decision frame in ' + id)
+        decisions.add(decision)
+        annotated = true
+      } else if (shot.rings?.length && frame(image, shot, 1) !== frame(image, shot, 1, true)) annotated = true
     }
     assert.ok(photos.size >= 2, id)
     assert.ok(annotated, id)
   }
+  assert.equal(decisions.size, 126)
 })
 
 test('the strike-zone photos distinguish a clipped corner, an outside miss and a low pitch', () => {
@@ -124,4 +136,15 @@ test('the corner replay reveals the ring on contact and clean frames keep the ba
   assert.equal(clean, frame(image, {...shot, zone:undefined}, 1))
   assert.notEqual(clean, frame(image, shot, 1))
   assert.notEqual(clean, frame(image, {...shot, ball:undefined}, 1, true, true))
+})
+
+test('the checked swings and bunt attempts never show a bat hitting the pitch',async()=>{
+  const {pitchPose}=await import('../src/academy/board.js')
+  for(const topic of ['check','bunt']) for(let v=0;v<3;v++) for(let i=0;i<=150;i++) {
+    const {x,y,r,handle:[a,b],tip:[c,d]}=pitchPose(topic,v,i/150)
+    const dx=c-a,dy=d-b
+    const u=Math.min(1,Math.max(0,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy)))
+    const gap=Math.hypot(x-a-u*dx,y-b-u*dy)-r-15.5
+    assert.ok(gap>1,topic+' '+v+' at '+i+': '+gap)
+  }
 })

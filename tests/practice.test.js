@@ -6,17 +6,17 @@ import { camera,cueTime,drawing,playTime,scene,situation } from '../src/art/scen
 import { teachingClip } from '../src/art/export.js'
 
 test('each question has three unique, sourced variations and a matching illustration',()=>{
-  assert.equal(topics.length,18)
+  assert.equal(topics.length,60)
   assert.equal(byId.size,plays.length)
-  assert.equal(lineup.length,54)
-  assert.equal(drills.length,3)
-  assert.equal(new Set(plays.map(p=>p.title)).size,54)
+  assert.equal(lineup.length,180)
+  assert.equal(drills.length,10)
+  assert.equal(new Set(plays.map(p=>p.title)).size,180)
   for (const {ids} of drills){
     assert.equal(ids.length,18)
     assert.equal(new Set(ids.slice(0,6).map(id=>byId.get(id).topic)).size,6)
     assert.deepEqual(ids.map(id=>Number(id.at(-1))),[1,2,3].flatMap(v=>Array(6).fill(v)))
   }
-  assert.equal(new Set(lineup.slice(0,6).map(id=>byId.get(id).topic)).size,6)
+  assert.deepEqual(lineup.filter(id=>!byId.get(id).beats),drills.slice(0,3).flatMap(d=>d.ids))
   for(const topic of topics){
     const variants=plays.filter(p=>p.topic===topic)
     assert.deepEqual(variants.map(p=>p.id.at(-1)),['1','2','3'])
@@ -26,6 +26,11 @@ test('each question has three unique, sourced variations and a matching illustra
     for (const play of variants) {
       assert.match(play.source,/^https:\/\/www\.littleleague\.org\//)
       assert.ok(play.explanation && play.cue && play.rule && play.question)
+      assert.equal(new Set(play.choices).size,2,play.id)
+      if(play.beats) {
+        assert.equal(play.beats.length,3,play.id)
+        assert.ok(play.beats.every(beat=>typeof beat==='string' && beat.trim()),play.id)
+      }
       if(play.hint==null) assert.ok(drills[0].ids.includes(play.id),play.id)
       assert.ok(cueTime(play.id)>0 && cueTime(play.id)<=playTime(play.id,1),play.id)
       assert.ok(play.choices[play.answer])
@@ -121,7 +126,7 @@ test('every clip moves, pauses at the deciding frame and offers an annotated rep
   }
 })
 
-test('original course picks and progress survive the expansion to 54 plays',()=>{
+test('original 18-play course picks and progress survive the expansion',()=>{
   const legacy=initial()
   delete legacy.catalogSize
   legacy.session=drills[0].ids.slice()
@@ -146,6 +151,39 @@ test('original course picks and progress survive the expansion to 54 plays',()=>
   assert.deepEqual(restore(JSON.stringify(expanded)),expanded)
   newSession(legacy,['first-1','first-2','first-3'],false)
   assert.deepEqual(restore(JSON.stringify(legacy)).session,legacy.session)
+})
+
+test('the 54-play course resumes in place and continues with round four after completion',()=>{
+  const oldCourse=drills.slice(0,3).flatMap(d=>d.ids)
+  const legacy={...initial(),catalogSize:54,session:oldCourse,saved:['drop-3'],speed:.25}
+  assert.equal(oldCourse.length,54)
+  // Include an incorrect call in round three so history, misses and cursor
+  // must survive across the old course boundary together.
+  for(const id of oldCourse.slice(0,41)){
+    const correct=byId.get(id).answer
+    answer(legacy,id===oldCourse[40] ? 1-correct : correct)
+    advance(legacy)
+  }
+  const partial=restore(JSON.stringify(legacy))
+  assert.deepEqual(partial,{...legacy,catalogSize:180,session:lineup})
+  assert.deepEqual(score(partial).missed,[oldCourse[40]])
+  for(const id of oldCourse.slice(41)){
+    answer(legacy,byId.get(id).answer)
+    advance(legacy)
+  }
+  assert.ok(legacy.finished)
+  const expanded=restore(JSON.stringify(legacy))
+  assert.deepEqual(expanded,{...legacy,catalogSize:180,session:lineup,cursor:54,finished:false})
+  const next=drills[3].ids[0]
+  assert.equal(expanded.session[expanded.cursor],next)
+  answer(expanded,byId.get(next).answer)
+  assert.equal(score(expanded).answered.length,55)
+  assert.deepEqual(restore(JSON.stringify(expanded)),expanded)
+
+  for(const ids of [drills[0].ids,drills[2].ids,['drop-1','drop-2','drop-3']]) {
+    newSession(legacy,ids,false)
+    assert.deepEqual(restore(JSON.stringify(legacy)).session,ids)
+  }
 })
 
 test('score display can show nobody out, third only, and first and third',()=>{

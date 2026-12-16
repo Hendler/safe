@@ -4,6 +4,7 @@ import { icon } from '../icons.js'
 import { paint } from './render.js'
 import { story } from './story.js'
 import { loadSheet } from './view.js'
+import { pngParts } from './credit.js'
 import { reviewKey,restoreReviews,getReview,updateReview,reviewSummary,reviewReport,shotMetadata } from './reviews.js'
 
 const order=lineup.flatMap(id=>story(id).map((_,index)=>({id,index})))
@@ -215,7 +216,9 @@ export function mountScenes(host,exportButton,currentId) {
     if(name==='png' && photo) {
       const path=range.value==='0'?metadata.startFrame:range.value==='1000'?metadata.endFrame:
         metadata.startFrame.replace('a-start','at-'+range.value)
-      canvas.toBlob(blob=>{if(blob) download(blob,path.split('/').at(-1))})
+      canvas.toBlob(blob=>{
+        if(blob) download(new Blob(pngParts(blob),{type:'image/png'}),path.split('/').at(-1))
+      },'image/png')
     }
   },options)
   select.onchange=()=>selectShot(order.findIndex(shot=>shot.id===select.value))
