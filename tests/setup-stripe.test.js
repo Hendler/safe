@@ -88,6 +88,9 @@ test('a partial setup resumes, while disabled and mismatched links or prices sto
   links[0].active = false
   assert.throws(()=>setup(args,run),/payment link for \$5/)
   links[0].active = true
+  links[0].line_items.data[0].adjustable_quantity={enabled:true}
+  assert.throws(()=>setup(args,run),/payment link for \$5/)
+  links[0].line_items.data[0].adjustable_quantity=null
   links[3].custom_fields[0].dropdown.options.pop()
   assert.throws(()=>setup(args,run),/payment link for \$50/)
   links[2].line_items.data[0].price.id = prices[0].id

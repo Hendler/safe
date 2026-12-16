@@ -174,3 +174,21 @@ test('new poses preserve notes on the original three cues and diagram', () => {
     assert.equal(reviewSummary(restored,id).pending,7)
   }
 })
+
+test('a changed photo sheet cannot invalidate the same approved diagram', () => {
+  const id='check-2', index=story(id).length-1
+  const reviews={}
+  updateReview(reviews,id,index,{status:'ready',note:'Keep this angle'})
+  const stored=reviews[id+':1']
+  const signature=JSON.parse(stored.signature)
+  signature[3]={
+    sheet:'ac-bat',cell:0,grid:3,caption:byId.get(id).topic,zoom:[1,1],
+    at:.48,board:id,beats:byId.get(id).beats,
+  }
+  stored.signature=JSON.stringify(signature)
+  const restore=()=>getReview(restoreReviews(JSON.stringify(reviews)),id,index)
+  assert.deepEqual(restore(),{status:'ready',note:'Keep this angle'})
+  signature[3].at=.50
+  stored.signature=JSON.stringify(signature)
+  assert.deepEqual(restore(),{status:'pending',note:'Keep this angle'})
+})

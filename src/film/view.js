@@ -29,7 +29,7 @@ export function poster(id) {
   // Vary the preview across the three situations in a topic.
   const variation=Number(id.at(-1))-1
   const {cell,grid=2,sheet}=shots.at(-1).board
-    ? shots[variation]
+    ? sample(shots,id==='lane-2'?.36:variation*.16).shot
     : sample(shots,[.38,.55,.24][variation]).shot
   return {src:url(sheet),size:grid*100,left:cell%grid*100,top:Math.floor(cell/grid)*100}
 }

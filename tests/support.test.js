@@ -28,3 +28,17 @@ test('a partial or unsafe Stripe configuration fails closed without printing it'
     assert.throws(()=>stripeTags(raw),err=>!err.message.includes('sk_live_private'))
   }
 })
+
+test('only the local stripe-test dev server can embed sandbox links', async () => {
+  const {default:config}=await import('../vite.config.js')
+  const before=process.env.SAFE_STRIPE_LINKS
+  try {
+    process.env.SAFE_STRIPE_LINKS=JSON.stringify(links).replaceAll('/fixture','/test_fixture')
+    const options={command:'serve',mode:'stripe-test'}
+    assert.equal(config(options).plugins[0].transformIndexHtml().length,4)
+    assert.throws(()=>config({...options,command:'build'}),/SAFE_STRIPE_LINKS/)
+  } finally {
+    if(before===undefined)delete process.env.SAFE_STRIPE_LINKS
+    else process.env.SAFE_STRIPE_LINKS=before
+  }
+})

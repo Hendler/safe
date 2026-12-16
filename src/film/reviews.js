@@ -26,6 +26,21 @@ export function shotMetadata(id, index, sequence = story(id)) {
   }
 }
 
+// The renderer bypasses the source photo and zoom for diagrams. Older
+// signatures included those unused fields from the opening shot.
+function diagramFields({board,at,caption,beats}) {
+  return {board,at,caption,beats}
+}
+function previousDiagram(signature) {
+  try {
+    const parts=JSON.parse(signature)
+    if(Array.isArray(parts) && parts[3]?.board) {
+      parts[3]=diagramFields(parts[3])
+      return JSON.stringify(parts)
+    }
+  } catch { /* Invalid saved signatures need review. */ }
+}
+
 // The original shots keep their v1 storage keys even as their positions in
 // the exported sequence change. Each insert belongs to the preceding shot.
 const catalog = new Map(lineup.map(id => {
@@ -44,10 +59,11 @@ const catalog = new Map(lineup.map(id => {
     const visual = shot.board
       ? [boardRendererVersion, ballRendererVersion, routes(play), play.title, play.beats]
       : photoVersions[shot.sheet]
-    const signature = [id, slot, visual, shot, sequence[index + 1]?.at ?? 1]
+    const signature = [id, slot, visual, shot.board?diagramFields(shot):shot, sequence[index + 1]?.at ?? 1]
     if (shot.ball) signature.push(ballRendererVersion)
     return {
       key: `${id}:${slot}`,
+      board: shot.board,
       signature: JSON.stringify(signature),
       metadata: shotMetadata(id, index, sequence),
     }
@@ -61,7 +77,8 @@ function lookup(id, index) {
 export function getReview(reviews, id, index) {
   const shot = lookup(id, index)
   const saved = shot && reviews?.[shot.key]
-  const current = saved && saved.signature === shot.signature
+  const current = saved && (saved.signature === shot.signature ||
+    (shot.board && previousDiagram(saved.signature) === shot.signature))
   return {
     status: current && statuses.includes(saved.status) ? saved.status : 'pending',
     note: typeof saved?.note === 'string' ? saved.note.slice(0, 2000) : '',

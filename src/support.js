@@ -30,7 +30,7 @@ function supportCard(offer) {
     link.target='_blank'
     link.rel='noopener noreferrer'
     link.textContent=amount===50?'Sponsor $50+':'$'+amount
-    link.setAttribute('aria-label',amount===50?'Sponsor SAFE for $50 or more on Stripe':'Tip SAFE $'+amount+' on Stripe')
+    link.setAttribute('aria-label',link.textContent+' for SAFE on Stripe (opens in a new tab)')
     card.querySelector('.tip-options').append(link)
   }
   return card

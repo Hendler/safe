@@ -39,6 +39,7 @@ test('the invitation follows the finished scorecard, opens only the chosen check
   const before=await page.evaluate(key=>localStorage.getItem(key),storageKey)
   for(const [i,amount] of amounts.entries()){
     const a=card.locator('a').nth(i)
+    await expect(a).toHaveAccessibleName((amount===50?'Sponsor $50+':'$'+amount)+' for SAFE on Stripe (opens in a new tab)')
     await expect(a).toHaveAttribute('href',links[amount])
     await expect(a).toHaveAttribute('rel','noopener noreferrer')
     const opened=page.context().waitForEvent('page')

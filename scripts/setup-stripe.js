@@ -106,6 +106,8 @@ export function setup(args, run = stripe) {
     })
     const items = link.line_items?.data
     if (!link.active || link.livemode !== live || items?.length !== 1 || items[0].price?.id !== price.id ||
+        link.line_items.has_more || items[0].adjustable_quantity?.enabled || link.allow_promotion_codes ||
+        link.optional_items?.length || link.shipping_options?.length ||
         items[0].quantity !== 1 || !checkout.test(link.url) ||
         (n === 50 && !sponsorOptions(link.custom_fields ?? []))) {
       throw Error('Check the SAFE payment link for $'+n)
