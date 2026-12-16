@@ -30,6 +30,8 @@ const catalog = new Map(lineup.map(id => {
     const slot = step ? `${source}:${step}` : source
     // Include the outgoing cut. A changed photo, ball track or duration
     // needs a fresh decision, while the note still belongs to this slot.
+    // Ignore insignificant variation in floating-point math across browsers.
+    if (shot.phase != null) shot.phase = Number(shot.phase.toFixed(7))
     const signature = [id, slot, photoVersions[shot.sheet], shot, sequence[index + 1]?.at ?? 1]
     if (shot.ball) signature.push(ballRendererVersion)
     return {

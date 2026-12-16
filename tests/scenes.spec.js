@@ -81,6 +81,24 @@ test('shot decisions survive navigation and reload without changing the practice
   await expect(call.getByRole('heading', {name:'Out', exact:true})).toBeVisible()
 })
 
+test('Scenes resumes on the same play but follows practice after a skip', async ({page}) => {
+  const open = name => page.getByRole('link', {name, exact:true}).click()
+  await page.goto('/')
+  await open('Scenes')
+  await button(page, 'Next shot').click()
+  await open('Practice')
+  await open('Scenes')
+  await expect(page).toHaveURL(/#scenes\/first-1\/2$/)
+  await open('Practice')
+  await button(page, 'Skip play').click()
+  await open('Scenes')
+  await expect(choose(page)).toHaveValue(lineup[1])
+  await expect(page.locator('.shot-index')).toHaveText('Shot 1 of ' + story(lineup[1]).length)
+  await page.goto('/#scenes/first-1/3')
+  await expect(choose(page)).toHaveValue('first-1')
+  await expect(page.locator('.shot-index')).toHaveText('Shot 3 of ' + story('first-1').length)
+})
+
 test('Save PNG downloads the selected shot boundary at full resolution', async ({page}) => {
   await page.goto('/#scenes/first-1/1')
   const slider = page.getByRole('slider', {name:'Shot position', exact:true})

@@ -134,7 +134,7 @@ export function mountScenes(host,exportButton,currentId) {
   function selectShot(position,scroll=false) {
     if(!order[position]) return
     pos=position
-    resume=position
+    resume={currentId,position}
     const target=order[position]
     const changed=target.id!==id
     id=target.id
@@ -237,6 +237,9 @@ export function mountScenes(host,exportButton,currentId) {
 
   const [,requested,number]=location.hash.split('/')
   const initial=order.findIndex(s=>s.id===requested && s.index===Number(number??1)-1)
-  selectShot(initial>=0?initial:resume??Math.max(0,order.findIndex(s=>s.id===currentId)))
+  // Resume a review only while the practice play is unchanged. A shared
+  // shot link always takes priority over the last in-session selection.
+  const start=resume?.currentId===currentId ? resume.position : order.findIndex(s=>s.id===currentId)
+  selectShot(initial>=0 ? initial : Math.max(0,start))
   return ()=>{revision++;events.abort()}
 }

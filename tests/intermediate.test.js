@@ -55,6 +55,28 @@ test('same-camera inserts preserve the position, scale and spin of the continuou
   assert.ok(cuts > 100)
 })
 
+test('a pose change or a freeze preserves the seam angle at the same contact point', () => {
+  let transitions = 0
+  for (const id of lineup) {
+    const sequence = story(id)
+    for (const [i, frame] of sequence.entries()) {
+      const next = sequence[i + 1]
+      if (!frame.ball || !next?.ball || frame.ball === next.ball) continue
+      const a = ballAt(frame, 1), b = ballAt(next, 0)
+      if (a.x !== b.x || a.y !== b.y || a.r !== b.r) continue
+      transitions++
+      near(a.spin, b.spin)
+    }
+  }
+  assert.ok(transitions > 40)
+  for (const id of ['fair-1', 'fair-2']) {
+    const shots = story(id)
+    const stopped = ballAt(shots.at(-1), 1)
+    assert.ok(stopped.spin > 0)
+    near(stopped.spin, ballAt(shots.at(-2), 1).spin)
+  }
+})
+
 test('3D flights reach authored contacts, stay above the floor and survive reverse seeking', () => {
   for (const id of lineup) for (const shot of story(id)) {
     if (!shot.ball) continue

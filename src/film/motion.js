@@ -142,7 +142,7 @@ export function ballAt(shot,local) {
   const [x,y,r]=point(t)
   const i=Math.max(1,ticks.findIndex(time=>time>=t))
   const fraction=(t-ticks[i-1])/(ticks[i]-ticks[i-1])
-  const spin=(distances[i-1]+(distances[i]-distances[i-1])*fraction)*(ground?1:.54)
+  const spin=(shot.phase??0)+(distances[i-1]+(distances[i]-distances[i-1])*fraction)*(ground?1:.54)
   const clearance=motion?.floor!=null?Math.max(0,motion.floor-y-r):ground?0:null
   const pocket=motion?.pocket==null?0:clamp(1-(motion.pocket-t)/.07)
   return {x,y,r,spin,clearance,pocket}
