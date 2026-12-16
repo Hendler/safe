@@ -188,3 +188,24 @@ test('readiness requires a passing final, completed game and field evaluation to
   final.answers[critical][0] = 1 - final.answers[critical][0]
   assert.equal(ready(saveAndReload({field:true, final, game})), false)
 })
+
+test('a pending exam keeps its playback position until that call is submitted',()=>{
+  const final=begin('final')
+  final.position=1
+  const restored=saveAndReload({final}).final
+  assert.equal(restored.position,1)
+  record('final',restored,[0])
+  assert.equal(restored.position,undefined)
+  for(const position of [-1,'1',Infinity,1.05]) {
+    assert.equal(saveAndReload({final:{...final,position}}).final.position,undefined)
+  }
+})
+
+test('time-play prompts withhold the event that the second call asks about',()=>{
+  const grounder=innings.find(play=>play.id==='time-3')
+  const steal=innings.find(play=>play.id==='time-2')
+  assert.doesNotMatch(grounder.prompt,/force/i)
+  assert.doesNotMatch(steal.prompt,/moment later|tagged out/i)
+  assert.match(grounder.setup,/forces out/)
+  assert.match(steal.setup,/moment later/)
+})

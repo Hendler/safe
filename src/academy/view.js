@@ -9,7 +9,7 @@ import {innings} from './match.js'
 import './exams.css'
 
 const descriptions={
-  assessment:['25 calls','Try two or three topics from each round. One replay per pitch, immediate feedback. Pass with 20 correct.'],
+  assessment:['25 calls','Try two or three topics from each round. One replay per play, immediate feedback. Pass with 20 correct.'],
   final:['60 calls','One variation per topic. No hints or replay until you finish. Score at least 54 overall, 5 of 6 per round and every safety call.'],
   game:['6 innings','Call a game from both sides of the plate. Resolve a play in each half inning. Other plays are scored automatically.'],
 }
@@ -101,8 +101,8 @@ export function mountExams(main,settings) {
       ${list.map((item,i)=>`<p class="exam-pick">${list.length>1?item.question+'<br>':''}
         <strong>${item.choices[item.answer]}</strong>${run.answers[index][i]!==item.answer?' · You chose '+item.choices[run.answers[index][i]]:''}</p>`).join('')}
       <p class="reason">${play.explanation}</p>${game?'<p>'+play.result+'</p>'+gameLine(play,true):''}
-      <div class="exam-links">${link(play.source,play.rule+source)}${index===11&&game?link(byId.get('time-3').source,'Rule 4.09(a)'):''}</div></div>`
-    const form=()=>`<p class="setup">${game?play.setup:play.prompt??play.setup}</p>
+      <div class="exam-links">${link(play.source,play.rule+source)}${index===11&&game?link(byId.get('time-3').source,'Rule 4.09(a) · Spanish'):''}</div></div>`
+    const form=()=>`<p class="setup">${play.prompt??play.setup}</p>
       ${list.map((item,n)=>`<fieldset data-part="${n}"><legend>${item.question}</legend><div class="choices">
         ${item.choices.map((choice,i)=>`<button data-choice="${i}" aria-pressed="false">${choice}</button>`).join('')}
         </div></fieldset>`).join('')}
@@ -112,9 +112,25 @@ export function mountExams(main,settings) {
     render(heading(title)+(game?gameLine(play):'')+`<div class="workspace exam-work">
       <section class="replay" aria-label="Animated play"></section>
       <section class="call-card"><div class="meta"><span>${review?'Review':'Play'} ${position}</span></div>
-      <h2>${play.title}</h2>${marked?result()+next:form()}</section></div>`)
-    const limit=marked||game ? null : {remaining:mode==='final'||run.replayed?0:1,
-      onReplay(){run.replayed=true;save()}}
+      <h2>${play.title}</h2>${marked?(review?'<p class="setup">'+play.setup+'</p>':'')+result()+next:form()}</section></div>`)
+    // Bind callbacks to this exact unanswered question. Tearing down an
+    // old view after submit, retake or a storage event must not rewind it.
+    const active=run, key=mode, step=index
+    const limit=marked||game ? null : {
+      remaining:mode==='final'||run.replayed?0:1,
+      position:run.position??0,
+      onReplay(){
+        active.replayed=true
+        delete active.position
+        save()
+      },
+      remember(position) {
+        if(data[key]!==active || active.answers.length!==step ||
+           (active.position??0)===position) return
+        active.position=position
+        save()
+      },
+    }
     stopReplay=mountReplay(q('.replay'),play,{...settings,speed:1,autoplay:true},marked,()=>{},limit)
   }
   function summary() {

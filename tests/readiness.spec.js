@@ -163,3 +163,34 @@ test.describe('phone readiness', () => {
     expect((await saved(page)).final.answers).toHaveLength(60)
   })
 })
+
+test('a fully watched final play stays at its last frame after leaving or reloading',async ({page})=>{
+  const final=begin('final')
+  final.position=1
+  await seed(page,{final})
+  for(let i=0;i<2;i++){
+    await button(page,'Resume final exam').click()
+    const slider=page.getByRole('slider',{name:'Play position'})
+    await expect(slider).toHaveValue('6000')
+    await expect(button(page,'Play')).toBeDisabled()
+    await expect(button(page,'Replay from start')).toBeDisabled()
+    if(i===0) await page.reload()
+  }
+  await submit(page,[0])
+  await expect(button(page,'Play')).toBeEnabled()
+  expect((await saved(page)).final.position).toBeUndefined()
+})
+
+test('terms and source links accompany the app and carry both license notices',async({page})=>{
+  await page.goto('/')
+  await page.getByRole('link',{name:'Terms & licenses'}).click()
+  await expect(page.getByRole('heading',{name:'SAFE terms of use'})).toBeVisible()
+  const terms=page.locator('.terms-doc')
+  await expect(terms).toContainText('AGPL-3.0-only')
+  await expect(terms).toContainText('CC BY-NC-ND 4.0')
+  await expect(terms).toContainText('No warranty')
+  await expect(terms.locator('a[href*="github.com/Hendler/safe"]')).toHaveCount(1)
+  await terms.locator('summary').click()
+  await expect(terms.locator('pre')).toContainText('GNU AFFERO GENERAL PUBLIC LICENSE')
+  expect(await fits(page)).toBe(true)
+})

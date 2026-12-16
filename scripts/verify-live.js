@@ -30,7 +30,17 @@ try {
   await expect(page.locator('canvas[data-preview]')).toHaveAttribute('data-ready', 'true')
   await expect(page.locator('.shot-index')).toHaveText('Shot 1 of ' + last)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-  console.log('Verified', process.env.SITE_URL, revision, 'with a mobile quiz, replay and photo review.')
+  await page.getByRole('combobox',{name:'Choose play'}).selectOption('struck-1')
+  await expect(page.locator('.shot-index')).toHaveText('Shot 1 of 4')
+  await expect(page.locator('canvas[data-preview]')).toHaveAttribute('data-ready','true')
+  await page.getByRole('link',{name:'Exams',exact:true}).tap()
+  await page.getByRole('button',{name:'Start final exam'}).tap()
+  await expect(page.locator('[data-part="0"] [data-choice]')).toHaveCount(2)
+  await expect(film).toBeVisible({timeout:20000})
+  await page.getByRole('link',{name:'Terms & licenses'}).tap()
+  await expect(page.locator('.terms-doc')).toContainText('CC BY-NC-ND 4.0')
+  await expect(page.locator('.terms-doc a[href*="/tree/"]')).toHaveAttribute('href',new RegExp(revision+'$'))
+  console.log('Verified', process.env.SITE_URL, revision, 'with a mobile quiz, replay, expanded scene review, final exam and license links.')
 } finally {
   await browser.close()
 }

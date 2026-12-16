@@ -52,6 +52,7 @@ export function record(mode,run,values) {
   if(!Array.isArray(values)||values.length!==list.length||!values.every(v=>v===0||v===1)) return false
   run.answers.push([...values])
   run.replayed=false
+  delete run.position
   return true
 }
 
@@ -78,6 +79,10 @@ export function readRecord(raw) {
     const safe={ids:run.ids,answers:[]}
     if(run.answers.every(values=>record(mode,safe,values))) {
       safe.replayed=run.replayed===true
+      if(mode!=='game' && safe.answers.length<safe.ids.length &&
+        Number.isFinite(run.position) && run.position>0 && run.position<=1) {
+        safe.position=run.position
+      }
       restored[mode]=safe
     }
   }

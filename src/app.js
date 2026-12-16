@@ -84,7 +84,7 @@ function questionCard(play) {
     <h2>${play.title}</h2>
     <p class="setup">${play.prompt??play.setup}</p>
     <fieldset class="${play.beats?'academy-choices':''}"><legend>${play.question}</legend><div class="choices">
-    ${play.choices.map((choice,i)=>`<button data-do="answer" data-index="${i}">${play.beats?'<span aria-hidden="true">'+(i?'B':'A')+'</span>':signal(choice)}${choice}</button>`).join('')}
+    ${play.choices.map((choice,i)=>`<button data-do="answer" data-index="${i}">${play.beats?'<span aria-hidden="true">'+(i+1)+'</span>':signal(choice)}${choice}</button>`).join('')}
     </div></fieldset>
     <div class="hint" hidden id="hint">${play.hint??hints[play.id.split('-')[0]]}
       ${play.prompt?`<details><summary>Play description</summary>${play.setup}</details>`:''}</div>

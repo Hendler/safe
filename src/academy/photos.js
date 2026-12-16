@@ -33,7 +33,7 @@ function photo(play,column) {
 export function academyFrames(play) {
   return [
     {...photo(play,0),at:0},
-    {sheet:photo(play,0).sheet,grid:3,cell:(photo(play,0).cell+3)%9,at:.48,caption:play.topic,board:play.id,
+    {...photo(play,0),at:.48,caption:play.topic,board:play.id,
       zoom:[1,1],beats:play.beats},
   ]
 }

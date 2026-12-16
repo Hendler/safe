@@ -75,7 +75,7 @@ export function mountReplay(host,play,state,explained,save,limit=null) {
   }
   const events=new AbortController()
   const options={signal:events.signal}
-  let running=false,frame=0,elapsed=startAuto||limit?0:duration,last=0,expanded=false
+  let running=false,frame=0,elapsed=limit?limit.position*duration:startAuto?0:duration,last=0,expanded=false
   let gfx,field,action
   function fallback() {
     gfx?.stop()
@@ -122,7 +122,7 @@ export function mountReplay(host,play,state,explained,save,limit=null) {
     clock.textContent=`0:0${Math.floor(elapsed/1000)} / 0:0${duration/1000}`
     timeline.setAttribute('aria-valuetext',`${(elapsed/1000).toFixed(1)} of ${duration/1000} seconds`)
     if (cue) {
-      cue.hidden=t<(film?.84:cueTime(id))
+      cue.hidden=t<(play.beats&&film?.89:film?.84:cueTime(id))
       get('.replay-label').hidden=!cue.hidden
       get('.bug').classList.toggle('hot',!cue.hidden && /^(third|fly)/.test(id))
     }
@@ -144,6 +144,7 @@ export function mountReplay(host,play,state,explained,save,limit=null) {
     running=yes
     label(toggle,yes?'Pause':'Play',yes?'pause':'play')
     if (!yes) {
+      limit?.remember(elapsed/duration)
       toggle.disabled=!!limit && elapsed>=duration && !limit.remaining
       return
     }
@@ -169,6 +170,7 @@ export function mountReplay(host,play,state,explained,save,limit=null) {
   }
   get('.speed span').textContent=state.speed+'×'
   speed.addEventListener('change',()=>{
+    if(limit) return
     state.speed=Number(speed.value)
     get('.speed span').textContent=state.speed+'×'
     save()
@@ -210,8 +212,10 @@ export function mountReplay(host,play,state,explained,save,limit=null) {
   }
   if(!gfx) showMotion()
   else draw(elapsed)
-  setRunning(startAuto)
+  setRunning(startAuto&&(!limit||elapsed<duration))
+  if(limit) window.addEventListener('pagehide',()=>limit.remember(elapsed/duration),options)
   return ()=>{
+    limit?.remember(elapsed/duration)
     gfx?.stop()
     events.abort()
     cancelAnimationFrame(frame)

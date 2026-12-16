@@ -55,5 +55,6 @@ export const innings=script.map(([id,count,lead,question,choices,answer,result,r
   }
   return {...play,half:(index%2?'Bottom':'Top')+' '+(1+Math.floor(index/2)),count,before,
     after:score.slice(),questions,result,occupied:last?[1,2,3]:play.occupied,
+    prompt:last ? lead : lead+' '+(play.prompt??play.setup),
     setup:last ? lead : lead+' '+play.setup}
 })

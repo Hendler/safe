@@ -9,7 +9,7 @@ function recipient(name) {
   if (typeof name !== 'string') return ''
   const clean = name.replace(/[^\t\n\r\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu, '')
     .trim().replace(/\s+/gu, ' ')
-  return clean.length <= 80 ? clean : ''
+  return clean.length <= 80 && /[\p{L}\p{N}]/u.test(clean) ? clean : ''
 }
 
 function nameLine(name) {

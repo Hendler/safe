@@ -81,6 +81,21 @@ function field(p,play,tracks,t) {
   if(play.id.startsWith('lane-')) line([[500,328],[600,248]],white,3)
   for(const [x,y] of diamond.slice(1,4)) path([[x-19,y],[x,y-15],[x+19,y],[x,y+15]],white)
   path([[367,379],[401,379],[401,393],[384,404],[367,393]],white)
+  if(play.id.startsWith('position-')) {
+    // All three starting spots stay visible. Reveal the working angle
+    // from the selected position only on the annotated replay.
+    const spots={A:[688,193],B:[529,93],C:[239,93]}
+    for(const [name,[x,y]] of Object.entries(spots)){
+      dot(x,y,27,navy,white,4)
+      text(name,x,y+11,32)
+    }
+    for(const base of play.occupied) {
+      const [x,y]=diamond[base]
+      dot(x,y,13+6*t,colors.runner,white,3)
+    }
+    const [x,y]=spots[play.choices[play.answer]]
+    return [x,y,36]
+  }
   const ordered=tracks.map(([role,...points])=>({role,part:trace(points,t)}))
   const focus=ordered[0].part.at(-1)
   for(const {role,part} of ordered) {
@@ -103,6 +118,18 @@ function field(p,play,tracks,t) {
   return [...focus,37]
 }
 
+// The examples all miss the bat, even when the hitter offers. Give the
+// pitch and the entire moving barrel separate paths in the camera plane.
+export function pitchPose(key,variant,t) {
+  const end={height:[[390,98],[382,103],[380,175]],bunt:[[588,223],[393,224],[413,52]],
+    check:[[576,194],[361,390],[194,124]]}[key][variant]
+  const x=lerp(390,end[0],t), y=lerp(146,end[1],t)-42*t*(1-t)
+  const reach=key==='bunt' ? [.9,clamp(1-2.2*t),t][variant] :
+    [.95,.28,.78][variant]*Math.sin(Math.PI*.62*t)
+  const tip=[108+349*reach,key==='bunt'?[198,214,200-84*t][variant]:183]
+  return {x,y,r:lerp(10,21,t),handle:[81,246],tip}
+}
+
 function plate(p,play,t) {
   const {dot,rect,line,path,text,ball}=p
   const variant=Number(play.id.at(-1))-1, key=play.id.split('-')[0]
@@ -123,12 +150,23 @@ function plate(p,play,t) {
       ball(a,b,17,t*6)
       return [a,b,45]
     }
-    const [x,y]=[[334,181],[355,154],[463,190]][variant]
-    const lift=[64,0,75][variant]*(1-t)
-    const a=lerp(385,x,variant===1?t:clamp(t*1.8)),b=lerp(255,y,variant===1?t:clamp(t*1.8))
-    line([[x-180,y-84-lift],[x+10,y-27-lift]],'#472f29',17)
-    line([[x-180,y-84-lift],[x+10,y-27-lift]],'#edbb76',12)
-    line([[x-75,y-54-lift],[x+10,y-27-lift]],'#edbb76',22)
+    if(variant===1) {
+      // The roller travels beyond a stationary bat before reversing to
+      // its narrow handle. It never passes through the barrel.
+      line([[324,126],[499,55]],'#472f29',17)
+      line([[324,126],[499,55]],'#edbb76',12)
+      line([[429,83],[499,55]],'#edbb76',22)
+      dot(324,126,11,'#edbb76')
+      const [x,y]=trace([[385,255],[298,184],[250,94],[269,104],[299,117]],t).at(-1)
+      ball(x,y,16,t<.5?t*8:4-(t-.5)*4)
+      return [315,121,42]
+    }
+    const [x,y]=variant===0?[334,181]:[463,190]
+    const lift=variant===0?70*(1-t)+32*Math.abs(Math.sin(t*Math.PI*2)):75*(1-t)
+    const a=lerp(385,x,clamp(t*1.8)),b=lerp(255,y,clamp(t*1.8))
+    line([[x-180,y-84-lift],[x,y-27-lift]],'#472f29',17)
+    line([[x-180,y-84-lift],[x,y-27-lift]],'#edbb76',12)
+    line([[x-75,y-51-lift],[x,y-27-lift]],'#edbb76',22)
     ball(a,b,16,t*4)
     return [x,y,44]
   }
@@ -141,22 +179,18 @@ function plate(p,play,t) {
     line([[255,y],[513,y]],'#598494',1.5)
   }
   path([[255,400],[285,376],[483,376],[513,400],[384,422]],white)
-  const end={height:[[390,98],[382,103],[380,175]],bunt:[[588,223],[393,224],[413,52]],
-    check:[[576,194],[361,390],[194,181]]}[key][variant]
-  const x=lerp(390,end[0],t),y=lerp(146,end[1],t)-42*t*(1-t)
+  const {x,y,r,handle,tip}=pitchPose(key,variant,t)
   if(key==='height') {
     line([[35,top],[244,top]],gold,3)
     text('Armpits',123,top-15,26)
     text('Knees',139,346,26)
     line([[39,351],[244,351]],gold,3)
   }else{
-    const reach=key==='bunt'?[.9,1-t,t][variant]:[.95,.28,.78][variant]*Math.sin(Math.PI*.62*t)
-    const handle=[81,246],tip=[108+349*reach,116+(key==='bunt'?[75,45,-45*t][variant]:67)]
     line([handle,tip],'#eed09f',15)
     line([[lerp(handle[0],tip[0],.59),lerp(handle[1],tip[1],.59)],tip],'#dda76c',31)
   }
-  dot(x,y,lerp(10,21,t),'#fff',navy,3)
-  ball(x,y,lerp(9,20,t),t*8)
+  dot(x,y,r,'#fff',navy,3)
+  ball(x,y,r-1,t*8)
   return [x,y,39]
 }
 
@@ -182,7 +216,7 @@ function steps(p,play,t,review) {
 function illustrate(p,id,time,explained) {
   const play=byId.get(id), u=clamp(time/.83), t=u*u*(3-2*u)
   const review=explained&&time>=.78
-  const tracks=routes(play)
+  const tracks=id.startsWith('position-')?[]:routes(play)
   let target
   if(tracks) {
     // Keep badges and paths clear of the caption and off-screen edges.
@@ -200,7 +234,7 @@ function illustrate(p,id,time,explained) {
   if(tracks) p.endField()
   p.rect(0,448,768,64,navy)
   const label=target?play.beats[Math.min(2,Math.floor(time*3))]:play.title
-  p.text(review?play.cue:label,384,490,30,review?gold:white)
+  p.text(review?play.choices[play.answer]:label,384,490,30,review?gold:white)
   p.rect(0,506,768*time,6,review?gold:'#ef5443')
 }
 

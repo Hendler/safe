@@ -137,3 +137,14 @@ test('the corner replay reveals the ring on contact and clean frames keep the ba
   assert.notEqual(clean, frame(image, shot, 1))
   assert.notEqual(clean, frame(image, {...shot, ball:undefined}, 1, true, true))
 })
+
+test('the checked swings and bunt attempts never show a bat hitting the pitch',async()=>{
+  const {pitchPose}=await import('../src/academy/board.js')
+  for(const topic of ['check','bunt']) for(let v=0;v<3;v++) for(let i=0;i<=150;i++) {
+    const {x,y,r,handle:[a,b],tip:[c,d]}=pitchPose(topic,v,i/150)
+    const dx=c-a,dy=d-b
+    const u=Math.min(1,Math.max(0,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy)))
+    const gap=Math.hypot(x-a-u*dx,y-b-u*dy)-r-15.5
+    assert.ok(gap>1,topic+' '+v+' at '+i+': '+gap)
+  }
+})

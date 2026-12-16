@@ -148,3 +148,17 @@ test('review signatures track the current photographs', () => {
   execFileSync(process.execPath, [script, '--check'])
   for (const id of lineup) for (const {sheet} of story(id)) assert.ok(photoVersions[sheet], sheet)
 })
+
+test('the decision diagram review depends on the route and event sequence',()=>{
+  const reviews={}
+  updateReview(reviews,'struck-1',3,{status:'ready',note:'Verify runner'})
+  const current=reviews['struck-1:1']
+  const signature=JSON.parse(current.signature)
+  const [, , tracks,,beats]=signature[2]
+  assert.equal(tracks[0][0],'ball')
+  assert.deepEqual(beats,byId.get('struck-1').beats)
+  tracks[0].at(-1)[0]++
+  current.signature=JSON.stringify(signature)
+  assert.deepEqual(getReview(restoreReviews(JSON.stringify(reviews)),'struck-1',3),
+    {status:'pending',note:'Verify runner'})
+})

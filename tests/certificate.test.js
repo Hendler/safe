@@ -34,7 +34,7 @@ test('certificate requires a valid final, all game decisions and a field practic
     assert.equal(certificate('Sam', invalid), null)
     assert.equal(downloadCertificate('Sam', invalid), false)
   }
-  for (const name of [null, '  \n ', 'S'.repeat(81), '\u0000']) {
+  for (const name of [null, '  \n ', 'S'.repeat(81), '\u200b', '\u0000']) {
     assert.equal(certificate(name, state), null)
   }
 })
