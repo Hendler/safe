@@ -1,9 +1,10 @@
+import {mountFilm} from './film/view.js'
 import {mount3D} from './three/view.js'
 import {scene,drawing,camera,situation,cueTime,playTime} from './art/scene.js'
 import {icon} from './icons.js'
 import {speeds} from './game.js'
 
-const duration = 4000
+const filmContact = {'first-1':.826,'first-3':.82,'catch-1':.508,'catch-2':.78,'catch-3':.344}
 const contactTime = {'first-1':.69,'first-3':.69,'catch-1':.51,'catch-2':.78,'catch-3':.51}
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 const button = (action,label,symbol) => `<button type="button" data-video="${action}" aria-label="${label}" title="${label}">${icon(symbol)}</button>`
@@ -44,14 +45,19 @@ function scoreBug(id) {
 
 export function mountReplay(host,play,state,explained,save) {
   const {id}=play
+  let film=!state.three && !state.diagram
+  const duration=film?6000:4000
   const startAuto=!reduced.matches && (state.autoplay || explained)
-  host.innerHTML=`<div role="img" aria-label="${play.setup}"></div>
+  host.innerHTML=`<div class="broadcast">
     ${scoreBug(id)}
+    <span class="shot-caption">Loading play…</span>
     ${explained?`<div class="replay-label">Replay</div><div class="cue ${/^(fly|force)-/.test(id)?'low':id.startsWith('time-')?'middle':''}" hidden>${play.cue}</div>`:''}
+    </div>
+    <div role="img" aria-label="${play.setup}"></div>
     <div class="controls">
       ${button('toggle','Play','play')}
       ${button('replay','Replay from start','repeat')}
-      <input class="timeline" type="range" min="0" max="4000" value="0" step="10" aria-label="Play position">
+      <input class="timeline" type="range" min="0" max="${duration}" value="0" step="10" aria-label="Play position">
       <span class="clock"></span>
       <label class="speed"><span></span>${icon('down',14)}<select aria-label="Playback speed">${speedOptions(state.speed)}</select></label>
       ${button('expand','Expand animation','fullscreen')}
@@ -73,15 +79,25 @@ export function mountReplay(host,play,state,explained,save) {
     action=get('.action')
     draw(elapsed)
   }
-  const contact=contactTime[id]??(id.startsWith('third')?.81:2)
+  function showMotion() {
+    gfx?.stop()
+    film=false
+    host.classList.remove('film')
+    gfx=state.diagram?null:mount3D(picture,id,fallback)
+    host.classList.toggle('three-d',!!gfx)
+    if(!gfx) fallback()
+    else draw(elapsed)
+    last=performance.now()
+  }
   function draw(ms,audible=false) {
     const prev=elapsed
     elapsed=Math.min(duration,Math.max(0,ms))
     // Ease into slow motion approaching the call.
     const fraction=elapsed/duration
-    const t=playTime(id,fraction)
-    const previous=prev/duration
-    if (audible && state.sound && t>=contact && playTime(id,previous)<contact) {
+    const t=film?fraction:playTime(id,fraction)
+    const previous=film?prev/duration:playTime(id,prev/duration)
+    const contact=film?(filmContact[id]??(id.startsWith('third')?.54:2)):(contactTime[id]??(id.startsWith('third')?.81:2))
+    if (audible && state.sound && t>=contact && previous<contact) {
       note(124,0,.09,'triangle',.35)
       note(352,0,.05,'triangle',.19)
     }
@@ -92,17 +108,17 @@ export function mountReplay(host,play,state,explained,save) {
     }
     timeline.value=elapsed
     timeline.style.setProperty('--at',fraction*100+'%')
-    clock.textContent=`0:0${Math.floor(elapsed/1000)} / 0:04`
-    timeline.setAttribute('aria-valuetext',`${(elapsed/1000).toFixed(1)} of 4 seconds`)
+    clock.textContent=`0:0${Math.floor(elapsed/1000)} / 0:0${duration/1000}`
+    timeline.setAttribute('aria-valuetext',`${(elapsed/1000).toFixed(1)} of ${duration/1000} seconds`)
     if (cue) {
-      cue.hidden=t<cueTime(id)
+      cue.hidden=t<(film?.84:cueTime(id))
       get('.replay-label').hidden=!cue.hidden
       get('.bug').classList.toggle('hot',!cue.hidden && /^(third|fly)/.test(id))
     }
   }
   function tick(now) {
     if (!running) return
-    draw(elapsed+Math.max(0,now-last)*state.speed,true)
+    if(!film || gfx.ready) draw(elapsed+Math.max(0,now-last)*state.speed,true)
     last=now
     if (elapsed>=duration) setRunning(false)
     else frame=requestAnimationFrame(tick)
@@ -153,9 +169,14 @@ export function mountReplay(host,play,state,explained,save) {
   reduced.addEventListener('change',()=>{
     if (reduced.matches) { setRunning(false); draw(duration) }
   },options)
-  if(!state.diagram) gfx=mount3D(picture,id,fallback)
-  host.classList.toggle('three-d',!!gfx)
-  if(!gfx) fallback()
+  if(film) {
+    host.classList.add('film')
+    gfx=mountFilm(picture,id,get('.shot-caption'),()=>{
+      last=performance.now()
+      draw(elapsed)
+    },showMotion)
+  }
+  if(!gfx) showMotion()
   else draw(elapsed)
   setRunning(startAuto)
   return ()=>{

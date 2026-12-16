@@ -29,9 +29,29 @@ Pick a variation from the play library. Use the scrubber, expanded view and quar
 
 The question bank in `src/plays.js` groups the original plays with the three `*-lessons.js` modules. Keep IDs stable because saved responses refer to them. Browsers with a complete original session resume at the first new round. Individual topic sessions keep their place.
 
+## Photo replays
+
+Each of the 54 plays opens with a six-second sequence of AI-generated baseball stills. The players change pose at cuts. Canvas draws the baseball along timed paths, moves the camera and adds review highlights after an answer. Scenarios reuse views of the same action. Compare the score, contact order and ball position across variations. No game footage, video generation service or account is required.
+
+The course uses 200 shots drawn from 18 WebP sheets. The web player fetches the sheets needed for the current play. The standalone file embeds all of them. A photo load failure switches to 3D or a diagram.
+
+### Export frames for editing
+
+```sh
+npm run export:frames
+# Or export just the plays you want
+npm run export:frames -- first-1 first-2 first-3
+```
+
+Open `test-results/frames/index.html` to review the shots side by side. Each pair links to full 768 × 512 PNGs with the ball in place. The export removes score graphics, captions, strike zones and review marks. Each run replaces the gallery and manifest for the selected plays. Copy anything you want to keep before running Playwright, which clears its results directory.
+
+`test-results/frames/manifest.json` records each play ID, situation, cue, first and last frame paths and an ordered shot list. Each shot has a start time, end time and both frame paths. Use the exit and entry frames around a pose change as references for future image-to-video work. Keep separate camera views as cuts, especially between home and second on a time play. Check any generated movement against the original contact order before teaching with it. This command runs locally and sends nothing to an external service.
+
+`src/film/story.js` selects the sequence for a play. The `at` value places the shot on the normalized six-second clock. The `cell` index counts from zero across each row of a photo sheet. A ball key is `[shotTime, x, y, radius]` in the 768 × 512 frame. A review ring is `[x, y, radius, shotTime]`. The player and the exporter share the drawing code in `src/film/render.js`.
+
 ## 3D plays
 
-The default view uses Three.js and WebGL 2. Turn on **Use illustrated diagrams** in practice settings to use the lighter SVG view. Playback switches to diagrams if the browser cannot create a context, loses it, or cannot decode the field textures. The library thumbnails and downloadable clips use the original illustrated views in `src/art/` for portability.
+Choose **Practice settings → 3D motion** for continuous movement with Three.js and WebGL 2. **Diagram** selects the lightweight SVG view. Playback switches to diagrams if WebGL cannot create a context, loses it or cannot decode the field textures. Downloadable teaching clips always use the illustrations in `src/art/`.
 
 The 3D player and equipment meshes are built from custom geometry, with procedural body poses and two-bone inverse kinematics. The photoreal field backdrops and infield surface are original AI-generated textures embedded in the build. Players remain modeled game characters. The animation uses authored timing, without motion capture.
 

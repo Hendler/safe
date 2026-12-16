@@ -102,3 +102,24 @@ test('the hands unwind on bat release and the pivoting elbow stays on the same s
   }
   force.dispose()
 })
+
+test('the wrist follows the forearm while carrying the ball',()=>{
+  for(const id of ['home-3','catch-3','drop-2']){
+    const s=world(id)
+    const hand=s.root.getObjectByName('Throwing hand')
+    const ball=s.root.children.find(m=>m.children[0]?.geometry?.type==='SphereGeometry')
+    let carrying=0
+    for(let i=0;i<=100;i++){
+      s.frame(i/100,true)
+      const center=hand.localToWorld(vec(.044,-.066,.009))
+      if(center.distanceTo(ball.position)>.0001) continue
+      const {elbow,wrist}=hand.parent.userData.joints[0]
+      const palm=vec(0,-1,0).applyQuaternion(hand.quaternion)
+      const bend=wrist.clone().sub(elbow).angleTo(palm)
+      assert.ok(bend<40*Math.PI/180,id+' at '+i/100)
+      carrying++
+    }
+    assert.ok(carrying>5,id)
+    s.dispose()
+  }
+})

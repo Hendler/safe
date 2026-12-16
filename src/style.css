@@ -330,3 +330,39 @@ canvas.field{height:auto}
 @media(max-width:500px){
   .play-caption{bottom:22%;padding:4px 7px}
 }
+
+/* Keep the whole photograph available for the call, including high throws
+   and the cleats at the bottom of the frame. */
+.broadcast{display:contents}
+.shot-caption{display:none}
+.film .broadcast{
+  display:flex;align-items:center;gap:14px;padding:0 18px;min-height:43px;
+  color:white;background:var(--navy)
+}
+.film .bug,.film .cue,.film .replay-label{
+  position:static;transform:none;background:none;padding:0;box-shadow:none;
+  height:auto;max-width:none;border-radius:0
+}
+.film .bug{flex-shrink:0}
+.film .bug.hot{color:#ffdf76}
+.film .shot-caption,.film .cue{display:block;margin-left:auto;text-align:right;font-weight:650;font-size:14px}
+.film .replay-label{order:-1;font-size:10px;color:#ffdf76}
+.film .broadcast:has(.cue:not([hidden])) .shot-caption{display:none}
+.film .controls{position:static;padding-block:3px;background:var(--navy)}
+.film.expanded{display:flex;flex-direction:column;justify-content:center;align-items:center}
+.film.expanded>*{width:min(100vw,calc((100dvh - 100px)*1.5))}
+.photo-tile{overflow:hidden;position:relative;aspect-ratio:1.5;width:100%}
+.tile .photo-tile img{position:absolute;max-width:none}
+.views{display:flex;gap:3px;background:#edf1f5;padding:4px;border-radius:12px}
+.views legend{position:absolute;clip-path:inset(50%);width:1px;height:1px}
+.views label{position:relative;flex:auto;justify-content:center;border:0;min-height:42px;font-size:14px;border-radius:9px;cursor:pointer}
+.views input{position:absolute;opacity:0;width:100%;height:100%;cursor:pointer}
+.views label:has(:checked){background:var(--navy);color:white}
+.views label:has(:focus-visible){outline:3px solid #3e84df;outline-offset:2px}
+@media(max-width:620px){
+  .film .broadcast{gap:7px;min-height:38px;padding:0 12px}
+  .film .shot-caption,.film .cue{font-size:12px;line-height:1.15;white-space:normal}
+  .film .replay-label{display:none}
+  .film .controls{padding-block:0}
+  .views label{font-size:12px}
+}

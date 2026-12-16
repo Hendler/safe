@@ -8,6 +8,7 @@ import './style.css'
 import { icon,logo } from './icons.js'
 import { signal } from './art/signals.js'
 import { drawing } from './art/scene.js'
+import { poster } from './film/view.js'
 import { downloadClip } from './art/export.js'
 import { mountReplay,chime,speedOptions } from './replay.js'
 import { initial,restore,storageKey,byId,topics,drills,sameIds,lineup,newSession,answer,advance,score } from './game.js'
@@ -143,12 +144,16 @@ function summary() {
 
 const thumbnails=new Map()
 function thumbnail(id){
+  if(!state.diagram && !state.three) {
+    const {src,size,left,top}=poster(id)
+    return `<div class="photo-tile"><img alt="" loading="lazy" src="${src}" style="width:${size}%;height:${size}%;left:-${left}%;top:-${top}%"></div>`
+  }
   if(!thumbnails.has(id)){
     const t=id.startsWith('first')?.68:id.startsWith('fly')?.54:.74
     const svg=drawing(id,t).replace('<svg ','<svg width="540" height="360" ')
     thumbnails.set(id,URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'})))
   }
-  return thumbnails.get(id)
+  return `<img src="${thumbnails.get(id)}" alt="" width="540" height="360" loading="lazy">`
 }
 function library(){
   const active=new Set(topicIds(filter))
@@ -158,7 +163,7 @@ function library(){
     <div class="catalog">${ids.map(id=>{
       const p=byId.get(id)
       return `<article><button class="tile" data-do="open" data-id="${id}">
-        <img src="${thumbnail(id)}" alt="" width="540" height="360" loading="lazy">
+        ${thumbnail(id)}
         <span>${p.topic} · ${id.at(-1)} of 3</span><strong>${p.title}</strong>
         </button>${bookmark(id)}</article>`
     }).join('')}</div>
@@ -214,11 +219,15 @@ function start(ids) {
 function settings(){
   dialog.innerHTML=`
     <div class="dialog-top"><h2 id="settings-title">Practice settings</h2>${btn('close','Close','close')}</div>
-    <label>Use illustrated diagrams<input type="checkbox" name="diagram" ${state.diagram?'checked':''}></label>
+    <fieldset class="views"><legend>Play view</legend>
+      <label><input type="radio" name="view" value="film" ${!state.three&&!state.diagram?'checked':''}>Photo replay</label>
+      <label><input type="radio" name="view" value="three" ${state.three?'checked':''}>3D motion</label>
+      <label><input type="radio" name="view" value="diagram" ${state.diagram?'checked':''}>Diagram</label>
+    </fieldset>
     <label>Autoplay new plays<input type="checkbox" name="autoplay" ${state.autoplay?'checked':''}></label>
     <label>Sound effects<input name="sound" type="checkbox" ${state.sound?'checked':''}></label>
     <label>Playback speed<select name="speed">${speedOptions(state.speed)}</select></label>
-    <p>Plays use 3D when WebGL 2 is available. Saved SVGs use the illustrated view.</p>
+    <p>Photo replays use AI-generated stills. 3D motion needs WebGL 2. Saved SVGs use the diagram view.</p>
     <p>After each call, a replay highlights the ruling. If reduced motion is on, press play to animate.</p>
     <p>Practice uses Little League Baseball Majors regular-season rules. Independent training aid.</p>
     <button class="primary" data-do="close">Done</button>`
@@ -231,7 +240,11 @@ document.addEventListener('change',event=>{
     else { newSession(state,topicIds(el.value),false); showPlay() }
   }
   if (el.closest('dialog')){
-    if(el.name==='diagram') {state.diagram=el.checked;render(false)}
+    if(el.name==='view') {
+      state.diagram=el.value==='diagram'
+      state.three=el.value==='three'
+      render(false)
+    }
     if(el.name==='speed') state.speed=Number(el.value)
     if(el.name==='autoplay') state.autoplay=el.checked
     if(el.name==='sound') {

@@ -168,3 +168,15 @@ test('plate contact, catch control and foot placement produce distinct calls',()
   assert.deepEqual(calls('tip'),['Batter out','Keep batting','Batter out'])
   assert.deepEqual(calls('drop'),['May run','Batter out','Batter out'])
 })
+
+test('photo replay is the default and older diagram preferences still work',()=>{
+  const mode=raw=>{
+    const state=restore(JSON.stringify(raw))
+    return [state.diagram,state.three]
+  }
+  assert.deepEqual(mode({}),[false,false])
+  assert.deepEqual(mode({diagram:true}),[true,false])
+  assert.deepEqual(mode({three:true}),[false,true])
+  assert.deepEqual(mode({three:true,diagram:true}),[true,false])
+  assert.deepEqual(mode({three:'true'}),[false,false])
+})

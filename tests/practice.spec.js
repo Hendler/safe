@@ -13,6 +13,7 @@ test('the player pauses, seeks, and starts an explanation after either call', as
   await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') })
   await page.clock.pauseAt(new Date('2026-01-01T12:01:00Z'))
   await page.goto('/')
+  await expect(page.locator('.filmfield')).toHaveAttribute('data-shot','0')
   const position = async () => Number(await timeline(page).inputValue())
   await page.clock.fastForward(500)
   await button(page, 'Pause').click()
@@ -37,6 +38,7 @@ test('the player pauses, seeks, and starts an explanation after either call', as
     await expect(call(page).getByRole('heading', { name: 'Out' })).toBeFocused()
     await expect(scorecard(page).getByText('1 ' + outcome)).toBeVisible()
     await expect(button(page, 'Pause')).toBeVisible()
+    await expect(page.locator('.filmfield')).toHaveAttribute('data-shot','0')
     await page.clock.fastForward(500)
     expect(await position()).toBeGreaterThan(0)
     await button(page, 'Next play').click()
@@ -103,6 +105,9 @@ test('all 54 plays explain the call, then only the missed play is retried', asyn
   test.setTimeout(480_000)
   await page.setViewportSize({width:390,height:844})
   await page.emulateMedia({reducedMotion:'reduce'})
+  // Keep full-course WebGL coverage in addition to the photo replay tests.
+  await page.addInitScript(()=>localStorage.getItem('safe.practice.v1') ||
+    localStorage.setItem('safe.practice.v1',JSON.stringify({three:true})))
   const remaining = new Map(plays.map(play => [play.title, play]))
   await page.goto('/')
   await expect(scorecard(page).getByRole('button')).toHaveCount(54)
@@ -238,6 +243,7 @@ test('opening the project from disk loads an interactive offline play', async ({
   page.on('request', request => requests.push(request.url()))
   await page.goto(new URL('../index.html', import.meta.url).href, { waitUntil: 'commit' })
   await page.waitForURL(new URL('../dist/safe.html', import.meta.url).href)
+  await expect(page.locator('.filmfield[data-shot]')).toBeVisible()
   await button(call(page), 'Out').click()
   await expect(call(page)).toContainText('Correct call!')
   await expect(call(page)).toContainText(plays[0].explanation)
