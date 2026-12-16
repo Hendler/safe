@@ -1,19 +1,19 @@
-import { environment, playTime, scene, camera, situation, svgAttrs } from './scene.js'
+import { environment, playTime, scene, camera, situation, cueTime, svgAttrs } from './scene.js'
 
 // A standalone SVG for lesson pages and slide decks. Cache the scenery and
 // uniforms once. Each frame references those same assets, without scripts,
 // external fonts, a server, or a copy of the quiz state.
 export function teachingClip(play) {
   const {id,title,cue,choices,answer,explanation,rule}=play
-  const {runners,outs}=situation(id)
+  const {label,outs}=situation(id)
   const samples=96, total=144
   const frames=[]
   for(let i=0;i<=samples;i++){
     const t=playTime(id,i/samples)
     const view=camera(id,t)
     const pose=scene(id,t,true)
-    const footer=t<(id.startsWith('first')?.65:id==='tag-3'?.8:.58) ?
-      `${outs} out${outs===2?'s':''} · ${['Bases empty','Runner on first','First and second','Bases loaded'][runners]}` :
+    const footer=t<cueTime(id) ?
+      `${outs} out${outs===1?'':'s'} · ${label}` :
       `${choices[answer]} · ${cue}`
     frames.push(`<g visibility="${i===samples?'visible':'hidden'}" class="frame ${i===samples?'last':''}" style="animation-delay:${i/24}s">
       <svg width="960" height="640" viewBox="${view}"><use xlink:href="#setting"/>${pose}</svg>

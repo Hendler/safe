@@ -104,6 +104,12 @@ const poses = {
   'Safe': [flat, flat],
   'No catch': [flat, flat],
   'Out': [fist, down],
+  'Batter out': [fist, down],
+  'Strike': [fist, down],
+  'First base': [down, point],
+  'Award first': [down, point],
+  'May run': [flat, flat],
+  'Keep batting': [palm, palm],
   'Catch': [fist, down],
   'No, batter out': [fist, down],
   'Fair': [point, down],
@@ -113,7 +119,16 @@ const poses = {
   'No infield fly': [down, down],
 };
 
+// Use a score display for run decisions and a lineup card for the
+// manager’s option. Neither has a corresponding safe/out arm signal.
+function scoreSymbol(choice) {
+  const board=choice==='Manager chooses' ?
+    '<rect x="44" y="10" width="52" height="68" rx="6" fill="#eaf4ff"/><path fill="#509cc9" d="M58 6h24v12H58z"/><path d="M53 32h5m7 0h21M53 45h5m7 0h21M53 58h5m7 0h21" stroke-width="4"/>' :
+    `<rect x="39" y="9" width="62" height="70" rx="8" fill="#183452"/><path d="M47 15h46" stroke="#509cc9"/><text x="70" y="62" text-anchor="middle" fill="#ffdf79" stroke="none" font-size="48" font-weight="800">${choice==='Run counts'?'1':'0'}</text>`
+  return `<svg aria-hidden="true" viewBox="0 0 140 88" stroke="${navy}" stroke-width="3" stroke-linecap="round">${board}</svg>`
+}
 export function signal(choice) {
+  if (['Manager chooses','Run counts','No run'].includes(choice)) return scoreSymbol(choice)
   const [right, left] = poses[choice] ?? [down, down];
   return `<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 88">
     <g stroke="${navy}" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round">

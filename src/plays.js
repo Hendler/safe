@@ -1,3 +1,7 @@
+import { diamondLessons } from './diamond-lessons.js'
+import { plateLessons, plateEdgeLessons } from './plate-lessons.js'
+import { homeLessons } from './home-lessons.js'
+
 // Little League Baseball, Major Division, regular season. Each id also selects
 // the matching scene. Keep ids stable so saved calls stay with the right play.
 const articles = 'https://www.littleleague.org/university/articles/'
@@ -10,7 +14,7 @@ const possession = articles + 'hey-blue-is-that-a-catch-or-not/'
 const strikeThree = articles + 'answering-the-questions-parents-ask/'
 const infieldFly = help + 'what-is-the-infield-fly-rule/'
 
-export const plays = [
+const fundamentals = [
   {
     id: 'first-1',
     prompt: 'One out, bases empty. The shortstop fields a grounder and fires to first as the batter-runner sprints down the line.',
@@ -54,7 +58,7 @@ export const plays = [
     source: articles + 'out-on-the-tag-mechanic/',
   },
   {
-    id: 'tag-1',
+    id: 'tag-1', occupied: [1],
     prompt: 'A runner breaks for second. The throw is on target as the runner slides feet first.',
     topic: 'Tag plays',
     title: 'Stealing second',
@@ -68,7 +72,7 @@ export const plays = [
     source: defense,
   },
   {
-    id: 'tag-2',
+    id: 'tag-2', occupied: [1],
     prompt: 'The throw beats the runner to second. The fielder sweeps the glove down toward the sliding runner.',
     topic: 'Tag plays',
     title: 'The sweep tag',
@@ -82,7 +86,7 @@ export const plays = [
     source: runner,
   },
   {
-    id: 'tag-3',
+    id: 'tag-3', occupied: [1],
     prompt: 'A runner slides hard into second. Follow the foot and the glove all the way through the play.',
     topic: 'Tag plays',
     title: 'Past the bag',
@@ -193,7 +197,7 @@ export const plays = [
     source: strikeThree,
   },
   {
-    id: 'third-2',
+    id: 'third-2', occupied: [1],
     topic: 'Uncaught third strike',
     title: 'Runner on first',
     setup: 'One out, runner on first. The batter swings through strike three. The pitch hits the dirt before reaching the catcher.',
@@ -206,7 +210,7 @@ export const plays = [
     source: strikeThree,
   },
   {
-    id: 'third-3',
+    id: 'third-3', occupied: [1], outs: 2,
     topic: 'Uncaught third strike',
     title: 'Two away',
     setup: 'Two outs, runner on first. The batter swings and misses for strike three. The pitch bounces into the catcher’s mitt.',
@@ -219,7 +223,7 @@ export const plays = [
     source: strikeThree,
   },
   {
-    id: 'fly-1',
+    id: 'fly-1', occupied: [1, 2],
     topic: 'Infield fly',
     title: 'Pop-up to short',
     setup: 'One out, runners on first and second. A full swing sends a high pop-up into fair territory. The shortstop settles under it with ordinary effort.',
@@ -232,7 +236,7 @@ export const plays = [
     source: infieldFly,
   },
   {
-    id: 'fly-2',
+    id: 'fly-2', occupied: [1],
     topic: 'Infield fly',
     title: 'One runner aboard',
     setup: 'One out, a runner on first only. The batter swings away and pops the ball up in fair territory. The shortstop gets under it easily.',
@@ -245,7 +249,7 @@ export const plays = [
     source: infieldFly,
   },
   {
-    id: 'fly-3',
+    id: 'fly-3', occupied: [1, 2, 3], outs: 2,
     topic: 'Infield fly',
     title: 'Bases loaded',
     setup: 'Two outs, bases loaded. A full swing sends a routine pop-up to short. The ball is well inside fair territory.',
@@ -258,3 +262,10 @@ export const plays = [
     source: infieldFly,
   },
 ]
+
+export const rounds = [
+  {name: 'Fundamentals', plays: fundamentals},
+  {name: 'Game situations', plays: [...diamondLessons, ...plateLessons]},
+  {name: 'At home plate', plays: [...homeLessons, ...plateEdgeLessons]},
+]
+export const plays = rounds.flatMap(round=>round.plays)

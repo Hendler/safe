@@ -1,9 +1,9 @@
-import {scene,drawing,camera,situation,playTime} from './art/scene.js'
+import {scene,drawing,camera,situation,cueTime,playTime} from './art/scene.js'
 import {icon} from './icons.js'
 import {speeds} from './game.js'
 
 const duration = 4000
-const contactTime = {'first-1':.69,'first-2':.83,'first-3':.69,'catch-1':.51,'catch-2':.78,'catch-3':.51}
+const contactTime = {'first-1':.69,'first-3':.69,'catch-1':.51,'catch-2':.78,'catch-3':.51}
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 const button = (action,label,symbol) => `<button type="button" data-video="${action}" aria-label="${label}" title="${label}">${icon(symbol)}</button>`
 export const speedOptions = speed => speeds.map(n=>`<option value="${n}" ${n===speed?'selected':''}>${n}×</option>`).join('')
@@ -35,10 +35,10 @@ export function chime(correct) {
 }
 
 function scoreBug(id) {
-  const {outs,runners:count}=situation(id)
-  return `<div class="bug" aria-label="${outs} out, ${['bases empty','runner on first','runners on first and second','bases loaded'][count]}">
-    <div class="bases" aria-hidden="true">${[1,2,3].map(n=>`<i class="${count>=n?'occupied':''}"></i>`).join('')}</div>
-    <span>${outs} OUT${outs===2?'S':''}</span></div>`
+  const {outs,occupied,label}=situation(id)
+  return `<div class="bug" aria-label="${outs} out${outs===1?'':'s'}, ${label}">
+    <div class="bases" aria-hidden="true">${[1,2,3].map(n=>`<i class="${occupied.includes(n)?'occupied':''}"></i>`).join('')}</div>
+    <span>${outs} OUT${outs===1?'':'S'}</span></div>`
 }
 
 export function mountReplay(host,play,state,explained,save) {
@@ -47,7 +47,7 @@ export function mountReplay(host,play,state,explained,save) {
   const startAuto=!reduced.matches && (state.autoplay || explained)
   host.innerHTML=`<div role="img" aria-label="${play.setup}">${drawing(id,startAuto?0:end)}</div>
     ${scoreBug(id)}
-    ${explained?`<div class="replay-label">Replay</div><div class="cue ${id.startsWith('fly')?'low':''}" hidden>${play.cue}</div>`:''}
+    ${explained?`<div class="replay-label">Replay</div><div class="cue ${/^(fly|force)-/.test(id)?'low':id.startsWith('time-')?'middle':''}" hidden>${play.cue}</div>`:''}
     <div class="controls">
       ${button('toggle','Play','play')}
       ${button('replay','Replay from start','repeat')}
@@ -62,7 +62,7 @@ export function mountReplay(host,play,state,explained,save) {
   const events=new AbortController()
   const options={signal:events.signal}
   let running=false,frame=0,elapsed=0,last=0,expanded=false
-  const contact=contactTime[id]??(id.startsWith('third')?.79:2)
+  const contact=contactTime[id]??(id.startsWith('third')?.81:2)
   function draw(ms,audible=false) {
     const prev=elapsed
     elapsed=Math.min(duration,Math.max(0,ms))
@@ -81,7 +81,7 @@ export function mountReplay(host,play,state,explained,save) {
     clock.textContent=`0:0${Math.floor(elapsed/1000)} / 0:04`
     timeline.setAttribute('aria-valuetext',`${(elapsed/1000).toFixed(1)} of 4 seconds`)
     if (cue) {
-      cue.hidden=t<(id.startsWith('first')?.65:id==='tag-3'?.8:.58)
+      cue.hidden=t<cueTime(id)
       get('.replay-label').hidden=!cue.hidden
       get('.bug').classList.toggle('hot',!cue.hidden && /^(third|fly)/.test(id))
     }

@@ -1,16 +1,33 @@
 import { backdrop, sideline } from './sideline.js'
 import { diamondBackdrop, diamond } from './diamond.js'
+import { plateBackdrop, plate } from './plate.js'
+import { chalkBackdrop, chalk } from './chalk.js'
+import { byId } from '../game.js'
 
-const overhead = id => id.startsWith('fair') || id.startsWith('fly')
-export const environment = id => overhead(id) ? diamondBackdrop(id) : backdrop(id)
-export const scene = (id,t,explained=false) => overhead(id) ? diamond(id,t,explained) : sideline(id,t,explained)
+function renderer(id) {
+  if (/^(fair|fly|retouch|force|time)-/.test(id)) return [diamondBackdrop, diamond]
+  if (/^(zone|hit|tip|drop|interference)-/.test(id)) return [plateBackdrop, plate]
+  if (/^(plate|box|appeal)-/.test(id)) return [chalkBackdrop, chalk]
+  return [backdrop, sideline]
+}
+export const environment = id => renderer(id)[0](id)
+export const scene = (id,t,explained=false) => renderer(id)[1](id,t,explained)
 
 export function situation(id) {
-  const bases={'fly-1':2,'fly-2':1,'fly-3':3,'third-2':1,'third-3':1}
-  const runners=id.startsWith('tag')?1:bases[id]??0
-  const outs=['fly-3','third-3'].includes(id)?2:1
-  return {runners,outs}
+  const {occupied=[], outs=1}=byId.get(id)
+  const runners=occupied.length
+  const bases=occupied.map(n=>['','first','second','third'][n]).join(' and ')
+  const label=runners===3?'Bases loaded':runners===2?'Runners on '+bases:runners?'Runner on '+bases:'Bases empty'
+  return {runners,occupied,outs,label}
 }
+
+// Keep the ruling in sync across live replays and standalone lessons.
+const cueTimes={
+  first:.69, home:.78, 'home-1':.64, tag:.61, 'tag-2':.68, 'tag-3':.72,
+  'catch-2':.68, 'catch-3':.86, retouch:.84, force:.8, time:.82,
+  plate:.83, box:.46, appeal:.82, tip:.76, drop:.82, interference:.74,
+}
+export const cueTime=id=>cueTimes[id]??cueTimes[id.split('-')[0]]??.58
 
 // The runner at first and the throw have separate timelines. Freeze on the
 // earlier event. Reserve a short hold at the end for other calls as well.
@@ -23,7 +40,7 @@ export function playTime(id,fraction) {
 // Focus a teaching replay on the deciding contact. Overhead scenes handle
 // their own cameras because the grounder can cross the entire frame.
 export function camera(id,t) {
-  const targets={first:[545,344,1.27],tag:[517,395,1.55],catch:[500,331,1.16],third:[461,337,1.12]}
+  const targets={first:[545,344,1.27],tag:[517,395,1.55],home:[520,387,1.46],catch:[500,331,1.16],third:[461,337,1.12]}
   const target=targets[id.split('-')[0]]
   if (!target) return '0 0 960 640'
   const [cx,cy,scale]=id==='catch-2'?[533,401,1.6]:target

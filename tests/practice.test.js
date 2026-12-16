@@ -1,14 +1,21 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { plays } from '../src/plays.js'
-import { advance,answer,byId,initial,lineup,newSession,restore,score,topics } from '../src/game.js'
-import { camera,drawing,playTime,scene,situation } from '../src/art/scene.js'
+import { advance,answer,byId,drills,initial,lineup,newSession,restore,score,topics } from '../src/game.js'
+import { camera,cueTime,drawing,playTime,scene,situation } from '../src/art/scene.js'
 import { teachingClip } from '../src/art/export.js'
 
 test('each question has three unique, sourced variations and a matching illustration',()=>{
-  assert.equal(topics.length,6)
+  assert.equal(topics.length,18)
   assert.equal(byId.size,plays.length)
-  assert.equal(lineup.length,18)
+  assert.equal(lineup.length,54)
+  assert.equal(drills.length,3)
+  assert.equal(new Set(plays.map(p=>p.title)).size,54)
+  for (const {ids} of drills){
+    assert.equal(ids.length,18)
+    assert.equal(new Set(ids.slice(0,6).map(id=>byId.get(id).topic)).size,6)
+    assert.deepEqual(ids.map(id=>Number(id.at(-1))),[1,2,3].flatMap(v=>Array(6).fill(v)))
+  }
   assert.equal(new Set(lineup.slice(0,6).map(id=>byId.get(id).topic)).size,6)
   for(const topic of topics){
     const variants=plays.filter(p=>p.topic===topic)
@@ -18,7 +25,9 @@ test('each question has three unique, sourced variations and a matching illustra
     assert.equal(new Set(variants.map(p=>scene(p.id,.58))).size,3)
     for (const play of variants) {
       assert.match(play.source,/^https:\/\/www\.littleleague\.org\//)
-      assert.ok(play.explanation && play.cue && play.rule)
+      assert.ok(play.explanation && play.cue && play.rule && play.question)
+      if(play.hint==null) assert.ok(drills[0].ids.includes(play.id),play.id)
+      assert.ok(cueTime(play.id)>0 && cueTime(play.id)<=playTime(play.id,1),play.id)
       assert.ok(play.choices[play.answer])
     }
   }
@@ -110,4 +119,52 @@ test('every clip moves, pauses at the deciding frame and offers an annotated rep
     assert.equal(clip.match(/class="frame /g).length,97)
     assert.match(clip,/prefers-reduced-motion/)
   }
+})
+
+test('original course picks and progress survive the expansion to 54 plays',()=>{
+  const legacy=initial()
+  delete legacy.catalogSize
+  legacy.session=drills[0].ids.slice()
+  legacy.saved=['third-2']
+  answer(legacy,0)
+  advance(legacy)
+  const part=restore(JSON.stringify(legacy))
+  assert.deepEqual(part.session,lineup)
+  assert.equal(part.cursor,1)
+  assert.deepEqual(part.history,legacy.history)
+  assert.deepEqual(part.saved,legacy.saved)
+  assert.deepEqual(score(part).missed,['first-1'])
+  while(!legacy.finished) {
+    answer(legacy,0)
+    advance(legacy)
+  }
+  const expanded=restore(JSON.stringify(legacy))
+  assert.equal(expanded.cursor,18)
+  assert.equal(expanded.finished,false)
+  assert.deepEqual(expanded.picks,legacy.picks)
+  newSession(expanded,drills[0].ids,false)
+  assert.deepEqual(restore(JSON.stringify(expanded)),expanded)
+  newSession(legacy,['first-1','first-2','first-3'],false)
+  assert.deepEqual(restore(JSON.stringify(legacy)).session,legacy.session)
+})
+
+test('score display can show nobody out, third only, and first and third',()=>{
+  assert.equal(situation('force-1').outs,0)
+  assert.deepEqual(situation('home-3').occupied,[3])
+  assert.deepEqual(situation('time-1'),{occupied:[1,3],runners:2,outs:2,label:'Runners on first and third'})
+})
+
+test('plate contact, catch control and foot placement produce distinct calls',()=>{
+  function calls(group) {
+    return [1,2,3].map(v=>{
+      const play=byId.get(group+'-'+v)
+      return play.choices[play.answer]
+    })
+  }
+  assert.deepEqual(calls('plate'),['Fair','Foul','Fair'])
+  assert.deepEqual(calls('home'),['Out','Safe','Safe'])
+  assert.deepEqual(calls('box'),['Legal','Batter out','Legal'])
+  assert.deepEqual(calls('appeal'),['Wait','Out','Safe'])
+  assert.deepEqual(calls('tip'),['Batter out','Keep batting','Batter out'])
+  assert.deepEqual(calls('drop'),['May run','Batter out','Batter out'])
 })

@@ -1,12 +1,18 @@
-import {plays} from './plays.js'
+import {plays,rounds} from './plays.js'
 
 export const byId = new Map(plays.map(p=>[p.id,p]))
 export const topics = [...new Set(plays.map(p=>p.topic))]
-export const lineup = plays.map(p=>p.id).sort((a,b)=>a.at(-1)-b.at(-1))
+// Cycle through all six topics before repeating any within a round.
+export const drills = rounds.map(({name,plays},i)=>({
+  name: 'Round '+(i+1)+' · '+name,
+  ids: plays.map(p=>p.id).sort((a,b)=>a.at(-1)-b.at(-1)),
+}))
+export const lineup = drills.flatMap(drill=>drill.ids)
+export const sameIds = (a,b)=>a.length===b.length && a.every((id,i)=>id===b[i])
 export const speeds = [0.25, 0.5, 1, 1.5]
 export const storageKey = 'safe.practice.v1'
 export const initial = () => ({
-  session:lineup.slice(), cursor:0, picks:{}, history:{}, saved:[],
+  catalogSize:lineup.length, session:lineup.slice(), cursor:0, picks:{}, history:{}, saved:[],
   sound:false, autoplay:true, speed:1, finished:false
 })
 
@@ -18,7 +24,10 @@ export function restore(raw) {
   if (!data || typeof data !== 'object') return state
   state.saved=validIds(data.saved)
   const ids=validIds(data.session)
-  if (ids.length) state.session=ids
+  // The original full course became the first round. Extend only that
+  // legacy session. A deliberately selected round should stay selected.
+  const extend=data.catalogSize==null && sameIds(ids,drills[0].ids)
+  if (ids.length && !extend) state.session=ids
   if (Number.isInteger(data.cursor) && state.session[data.cursor]) state.cursor=data.cursor
   for (const id of lineup) {
     const pick=data.picks?.[id]
@@ -28,6 +37,7 @@ export function restore(raw) {
         Number.isSafeInteger(record.correct) && record.correct>=0 && record.correct<=record.attempts &&
         typeof record.last==='boolean') state.history[id]=record
   }
+  if (extend && data.finished && ids.every(id=>id in state.picks)) state.cursor=ids.length
   state.sound=data.sound===true
   state.autoplay=data.autoplay!==false
   if (speeds.includes(data.speed)) state.speed=data.speed

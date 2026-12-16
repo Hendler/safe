@@ -10,7 +10,7 @@ import { signal } from './art/signals.js'
 import { drawing } from './art/scene.js'
 import { downloadClip } from './art/export.js'
 import { mountReplay,chime,speedOptions } from './replay.js'
-import { initial,restore,storageKey,byId,topics,lineup,newSession,answer,advance,score } from './game.js'
+import { initial,restore,storageKey,byId,topics,drills,sameIds,lineup,newSession,answer,advance,score } from './game.js'
 
 const header=document.querySelector('header'), main=document.querySelector('main')
 const dialog=document.querySelector('dialog'), storage=document.querySelector('#storage')
@@ -47,9 +47,20 @@ function nav(){
     </div>
   </div>`
 }
+function topicIds(topic){
+  if (topic==='All topics') return lineup
+  return drills.find(d=>d.name===topic)?.ids ?? lineup.filter(id=>byId.get(id).topic===topic)
+}
 function selectTopic(value) {
-  return `<label class="filter">${icon('filter',18)}<span>${value}</span>${icon('down',16)}
-    <select aria-label="Filter by topic">${value==='Missed plays'?'<option disabled selected>Missed plays</option>':''}${['All topics',...topics].map(t=>`<option ${t===value?'selected':''}>${t}</option>`).join('')}</select></label>`
+  const option=t=>`<option ${t===value?'selected':''}>${t}</option>`
+  const label=drills.some(d=>d.name===value)?value.split(' · ')[0]:value
+  return `<label class="filter">${icon('filter',18)}<span>${label}</span>${icon('down',16)}
+    <select aria-label="Filter by topic">
+      ${value==='Missed plays'?'<option disabled selected>Missed plays</option>':''}
+      ${option('All topics')}
+      <optgroup label="Rounds">${drills.map(d=>option(d.name)).join('')}</optgroup>
+      <optgroup label="Topics">${topics.map(option).join('')}</optgroup>
+    </select></label>`
 }
 function heading(text,end=''){
   return `<div class="heading"><h1 tabindex="-1">${text}<i aria-hidden="true"></i></h1>${end}</div>`
@@ -68,7 +79,7 @@ function questionCard(play) {
     <fieldset><legend>${play.question}</legend><div class="choices">
     ${play.choices.map((choice,i)=>`<button data-do="answer" data-index="${i}">${signal(choice)}${choice}</button>`).join('')}
     </div></fieldset>
-    <div class="hint" hidden id="hint">${hints[play.id.split('-')[0]]}
+    <div class="hint" hidden id="hint">${play.hint??hints[play.id.split('-')[0]]}
       ${play.prompt?`<details><summary>Play description</summary>${play.setup}</details>`:''}</div>
     <div class="card-tools">
       <button data-do="hint" aria-expanded="false" aria-controls="hint">${icon('hint',18)}Get a hint</button>
@@ -91,19 +102,24 @@ function resultCard(play) {
 }
 function scorecard(){
   const {correct,missed}=score(state)
+  const groups=sameIds(state.session,lineup)?drills:[{ids:state.session}]
   return `<section class="scorecard" aria-label="Session scorecard">
     <div class="score-info"><h2>${icon('score',20)}Scorecard</h2>
     <div class="score"><span><i class="dot correct">${icon('check',13)}</i>${correct} correct</span><span><i class="dot missed">${icon('close',13)}</i>${missed.length} missed</span></div></div>
-    <div class="track">${state.session.map((id,i)=>{
+    ${groups.map(({name,ids})=>`${name?`<h3>${name}</h3>`:''}
+    <div class="track">${ids.map(id=>{
+      const i=state.session.indexOf(id)
       const status=!(id in state.picks)?'unanswered':missed.includes(id)?'missed':'correct'
       const title=`Play ${i+1}, ${byId.get(id).title}, ${status}`
       return `<button title="${title}" aria-label="${title}" class="${status}" data-do="jump" data-index="${i}" ${i===state.cursor&&!state.finished?'aria-current="step"':''}>${i+1}</button>`
-    }).join('')}</div></section>`
+    }).join('')}</div>`).join('')}</section>`
 }
 function practice(){
   if (state.finished) return summary()
   const play=current(), explained=play.id in state.picks
-  const topic=state.session.length===3 && state.session.every(id=>byId.get(id).topic===play.topic) ? play.topic : state.session.length===lineup.length ? 'All topics' : 'Missed plays'
+  const topic=sameIds(state.session,lineup) ? 'All topics' :
+    drills.find(d=>sameIds(d.ids,state.session))?.name ??
+    (sameIds(state.session,topicIds(play.topic))?play.topic:'Missed plays')
   main.innerHTML=heading('Make the call',`<div class="context"><span>${icon('cap',22)}Little League Majors</span>${selectTopic(topic)}</div>`)+
     `<div class="workspace">
       <section class="replay" aria-label="Animated play"></section>
@@ -135,7 +151,8 @@ function thumbnail(id){
   return thumbnails.get(id)
 }
 function library(){
-  const ids=Array.from(byId.keys()).filter(id=>(filter==='All topics'||byId.get(id).topic===filter)&&(!savedOnly||state.saved.includes(id)))
+  const active=new Set(topicIds(filter))
+  const ids=Array.from(byId.keys()).filter(id=>active.has(id)&&(!savedOnly||state.saved.includes(id)))
   main.innerHTML=heading('Play library',selectTopic(filter))+`
     <div class="subnav">${['All plays','Saved'].map((text,i)=>`<button aria-pressed="${savedOnly===!!i}" data-do="${i?'saved':'all'}">${text}</button>`).join('')}</div>
     <div class="catalog">${ids.map(id=>{
@@ -194,7 +211,6 @@ function start(ids) {
   newSession(state,ids)
   showPlay()
 }
-const topicIds=topic=>lineup.filter(id=>topic==='All topics'||byId.get(id).topic===topic)
 function settings(){
   dialog.innerHTML=`
     <div class="dialog-top"><h2 id="settings-title">Practice settings</h2>${btn('close','Close','close')}</div>
