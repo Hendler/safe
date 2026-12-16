@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { solveArm, solveLeg } from './athlete.js'
 import { G as gravity, radius, mix, lerp, ramp as phase, smooth, throwTo, rebound } from './physics.js'
 
 // Coordinates in metres. The pitcher is on +Z, looking at a left-handed
@@ -10,24 +11,8 @@ const high = 1.115
 const up = new THREE.Vector3(0, 1, 0)
 const add = (a,b,s=1) => a.map((v,i) => v + s*b[i])
 const delta = (a,b) => add(a,b,-1)
-const dot = (a,b) => a.reduce((sum,v,i) => sum+v*b[i],0)
 const unit = v => v.map(n=>n/Math.hypot(...v))
 
-// The same two-link constraint as the athletes. Anchor inside pitches to the
-// batter's actual elbow or shin, even when the batter leans away.
-function bend(a,b,pole,length,endLength) {
-  const axis = unit(delta(b,a))
-  const distance = Math.hypot(...delta(b,a))
-  const reach = (distance*distance + length*length - endLength*endLength)/(2*distance)
-  const guide = delta(pole,a)
-  const direction = unit(add(guide,axis,-dot(axis,guide)))
-  return add(add(a,axis,reach),direction,Math.sqrt(Math.max(0,length*length-reach*reach)))
-}
-function shoulder(p,side) {
-  const v = new THREE.Vector3(side*.158,.435,0)
-  v.applyAxisAngle(up,p.twist).applyAxisAngle(new THREE.Vector3(1,0,0),p.lean).applyAxisAngle(up,p.yaw)
-  return add(p.hip,v.toArray())
-}
 function interpolate(t,keys) {
   if(t<=keys[0][0]) return keys[0].slice(1)
   for(let i=1;i<keys.length;i++){
@@ -49,74 +34,100 @@ function interpolate(t,keys) {
   return keys.at(-1).slice(1)
 }
 
-// Right-hand grip position, barrel azimuth and elevation. At contact the
-// shaft points across home. The hands continue through into the finish.
+// Bottom hand, barrel azimuth and elevation. The lead elbow clears the ribs
+// before the barrel turns and the rear hand extends past the front shoulder.
 const swing = [
-  [-.42,-.43,1.17,-.22,-2.56,1.04],
-  [-.29,-.44,1.20,-.24,-2.35,.91],
-  [-.18,-.393,1.09,-.16,-1.91,.45],
-  [-.08,-.327,.966,.024,-.96,-.14],
-  [0,-.313,.96,.227,0,-.17],
-  [.077,-.354,1.004,.378,1.24,.12],
-  [.163,-.546,1.18,.407,2.36,.43],
-  [.315,-.761,1.286,.337,3.19,.45],
-  [.5,-.786,1.275,.296,3.34,.38],
+  [-.42,-.286,1.181,-.181,-2.31,1.11],
+  [-.29,-.31,1.221,-.209,-2.18,.98],
+  [-.18,-.283,1.143,-.15,-1.78,.52],
+  [-.08,-.287,1.022,.03,-1.06,-.14],
+  [0,-.291,.969,.296,0,-.21],
+  [.077,-.372,1.012,.479,1.07,.08],
+  [.163,-.575,1.209,.517,2.11,.43],
+  [.315,-.783,1.368,.463,2.88,.637],
+  [.5,-.812,1.343,.432,2.97,.565],
 ]
 const bunt = [
-  [0,-.43,1.17,-.22,-2.56,1.04],
-  [.14,-.35,1.045,-.084,-1.84,.78],
-  [.27,-.28,.917,.166,-.58,.34],
-  [.418,-.281,.835,.304,.04,.033],
-  [.53,-.28,.82,.333,.11,.012],
-  [.62,-.301,.805,.305,.014,.002],
-  [.96,-.323,.785,.267,-.043,-.1],
+  [0,-.286,1.181,-.181,-2.31,1.11],
+  [.14,-.231,1.074,-.041,-1.84,.78],
+  [.27,-.254,.955,.164,-.58,.34],
+  [.418,-.266,.867,.295,.04,.033],
+  [.53,-.259,.834,.33,.11,.012],
+  [.62,-.289,.821,.313,.014,.002],
+  [.96,-.31,.795,.27,-.043,-.1],
 ]
-const swingAt = {tip:.53, interference:.61, hit:.67, third:.675}
+const swingAt = {tip:.53, interference:.61, hit:.67, third:.675, chopper:.42}
 function hitter(kind,n,t) {
   const taken = kind==='zone'||kind==='drop'||(kind==='hit'&&n!==2)
   const square=kind==='tip'&&n===3
   const crowd=kind==='hit'&&n===3
   const avoid=kind==='hit'&&n===1 ? smooth(t,.275,.67):0
   const elapsed=t-(swingAt[kind]??0)
-  const motion = taken ? 0 : square ? smooth(t,.02,.4) : smooth(elapsed,-.25,.16)
+  const motion = taken ? 0 : square ? smooth(t,.02,.4) : smooth(elapsed,-.215,.153)
   const coil = Math.sin(Math.PI*phase(t,0,.58))*(1-motion)
-  const lean=.186-.29*avoid+(crowd?.06:0)+.08*motion
-  const yaw=1.42+.065*coil-(square?1.02:1.44)*motion
-  const unwind=taken||square?0:smooth(elapsed,-.099,.146)
-  const twist=.13+.05*coil-(square?.44*motion:.69*unwind)
-  const hip=[(crowd?-.426:-.585)-avoid*.062, .758-.021*coil-.025*motion, -.021-.034*coil+.09*motion]
+  const turn=taken||square?0:smooth(elapsed,-.13,.214)
+  const reach=taken||square?0:smooth(elapsed,.007,.176)
+  const stride=taken?0:square?motion:smooth(elapsed,-.32,-.086)
+  const sink=kind==='third'||kind==='chopper'?smooth(elapsed,-.2,0)*(1-smooth(elapsed,.03,.216)):0
+  const lean=.185-.226*avoid+(crowd?.032:0)+.127*motion+.08*sink
+  const yaw=1.42+.061*coil-(square?1.056:1.4)*motion
+  const twist=.115+.068*coil-(square?.29*motion:.936*turn)
+  const hip=[
+    (crowd?-.43:-.62)-avoid*.085+(square?.103*motion:0),
+    .761-.024*coil-.011*motion-(square?.088*motion:0)-.041*sink,
+    -.024-.038*coil+.1*motion,
+  ]
+  // Plant the front foot before the swing. Turn the back heel around
+  // the cleats under the ball of the foot instead of sliding both shoes.
+  const heel=(square?.186:.712)*motion
+  const pivot=1.53-(square?.54:1.13)*motion
+  const toe=.143*Math.cos(heel)-.08*Math.sin(heel)
   const feet=[
-    [(crowd?-.479:-.573)-.091*avoid,.08,.218+.094*motion-.094*avoid],
-    [crowd?-.485:-.571, .08+.059*motion,-.255+.029*motion],
+    [(crowd?-.496:-.587)-.112*avoid+.038*stride,.08+.058*Math.sin(Math.PI*stride)+.076*Math.sin(Math.PI*avoid),.218+.096*stride-.094*avoid],
+    [(crowd?-.5:-.604)+.143*Math.sin(1.53)-toe*Math.sin(pivot),.08*Math.cos(heel)+.143*Math.sin(heel),-.25+.143*Math.cos(1.53)-toe*Math.cos(pivot)],
   ]
   const keys=taken ? [
-    (crowd?-.291:-.372)-.087*avoid,1.163+.024*coil,(crowd?-.14:-.196)-.023*coil,-2.47,.99+.06*coil,
+    (crowd?-.128:-.286)-.1*avoid,1.181+.024*coil,(crowd?-.157:-.181)-.023*coil,-2.31,1.11+.045*coil,
   ] : square ? interpolate(t,bunt) : interpolate(elapsed,swing)
-  const [x,y,z,azimuth,elevation]=keys
-  const hand=[x,y-(kind==='third'?.14*smooth(elapsed,-.2,0)*(1-smooth(elapsed,.03,.22)):0),z]
+  const [x,y,z,azimuth,angle]=keys
+  const elevation=angle-(kind==='chopper'?.12*sink:0)
+  const hand=[x-.036*sink,y-.125*sink,z-.021*sink]
   const axis=[Math.cos(azimuth)*Math.cos(elevation),Math.sin(elevation),Math.sin(azimuth)*Math.cos(elevation)]
-  const grip=[hand,add(hand,axis,.085+(square?.174*motion:0))]
+  const grip=[hand,add(hand,axis,.078+(square?.144*motion:0))]
+  // Guide the forearms around opposite sides of the shaft. The bunt
+  // needs a leading elbow and a split grip instead of the rollover.
+  const roll=taken||square?0:smooth(elapsed,.107,.224)
   const hands=[
-    add(grip[0],[-.05,-.004,-.049]),
-    add(grip[1],[-.01,-.025,-.047]),
+    add(grip[0],[-.046,-.016,.043-.112*roll]),
+    add(grip[1],[-.037,-.02,-.048+.121*roll]),
   ]
+  const leadElbow=square?smooth(t,.115,.277):0
   const elbows=[
-    crowd ? [.5,.55,.193] : [-.343-.54*motion,.795,.295],
-    [-.616+.462*motion,1.003-.312*motion,-.493+.377*motion+.573*unwind],
+    crowd ? [.5,.55,.193] : [-.154-.85*motion,.951+.241*reach-.104*roll+.061*leadElbow,.331-.284*roll+.25*leadElbow],
+    [-.379-.202*reach,.986-.314*motion+.202*reach,-.565+.713*motion+.546*reach+.129*roll],
   ]
-  const knees=[[-.11,.435,.381],[-.054,.443,-.233+.43*motion]]
-  const pose={hip,feet,hands,grip,knees,elbows,yaw,lean,twist,
-    footYaw:[1.15-1.04*motion,1.53-.86*motion],pitch:[0,.338*motion],
+  const knees=[[-.197-.237*stride,.435,.403+.253*stride],[-.138-.121*motion,.443,-.233+.615*motion]]
+  const pose={hip,feet,hands,grip,batAxis:axis,knees,elbows,yaw,lean,twist,
+    footYaw:[1.15-.69*stride,pivot],pitch:[0,heel],
   }
-  return {pose,axis,knob:add(hand,axis,-.067)}
+  return {pose,axis,knob:add(hand,axis,-.054)}
 }
-const barrel = (s,distance) => add(s.knob,s.axis,distance)
-const frontJoint = (pose,part) => {
-  if(part==='elbow') return bend(shoulder(pose,-1),pose.hands[0],pose.elbows[0],.27,.24)
-  const socket=add(pose.hip,[-.078*Math.cos(pose.yaw),0,.078*Math.sin(pose.yaw)])
-  return bend(socket,pose.feet[0],pose.knees[0],.4,.39)
+// Use the same swing for low contact viewed from above. Reflect the
+// entire pose, including pole targets and handedness, into the other box.
+export function lowSwing(elapsed,centerZ) {
+  const {pose,axis,knob}=hitter('chopper',1,.42+elapsed)
+  const reflect=([x,y,z])=>[-x,y,z+centerZ-.275]
+  pose.hip=reflect(pose.hip)
+  for(const field of ['hands','feet','grip','knees','elbows']) pose[field]=pose[field].reverse().map(reflect)
+  pose.footYaw=pose.footYaw.reverse().map(yaw=>-yaw)
+  pose.pitch.reverse()
+  pose.yaw*=-1
+  pose.twist*=-1
+  axis[0]*=-1
+  return {pose,knob:reflect(knob),axis}
 }
 
+const barrel = (s,distance) => add(s.knob,s.axis,distance)
 // Solve the pitch from the release point to the required contact, including
 // spin and drag. Only the last few metres show on camera. The brief forward
 // extrapolation is for missed balls and the mitt behind the strike zone.
@@ -143,8 +154,8 @@ function getTarget(kind,n,contact) {
   const s=hitter(kind,n,contact)
   if(kind==='hit') {
     if(n===2) return add(s.pose.grip[0],[0,0,.075])
-    if(n===3) return add(frontJoint(s.pose,'elbow'),[0,0,.087])
-    return add(lerp(s.pose.feet[0],frontJoint(s.pose,'knee'),.67),[0,0,.096])
+    if(n===3) return add(solveArm(s.pose,0).elbow.toArray(),[0,0,.087])
+    return add(lerp(s.pose.feet[0],solveLeg(s.pose,0).knee.toArray(),.67),[0,0,.096])
   }
   if(kind==='tip') {
     // A glancing touch on the lower surface of the barrel.
@@ -263,29 +274,29 @@ function trajectory(kind,n) {
 // so the wrist remains above the dirt, and brace it on the receiving side.
 function receiver(kind,n,t,path) {
   const mitt=path.mitt(t)
-  const [x,y,z]=mitt
+  const [x,y]=mitt
   const lowBall=1-smooth(y,.29,.543)
   const reach=kind==='interference'?smooth(t,.16,.535):0
   const lean=.52+.277*lowBall+.119*reach
-  const hip=[x*.48-.027,.429-.139*lowBall,-1.248+.091*lowBall+.175*reach]
+  const block=kind==='third'?smooth(t,.32,.49)*(1-smooth(t,.607,.798)):0
+  const hip=[x*.48-.027-.081*reach,.44-.099*lowBall,-1.223+.085*lowBall+.03*reach-.084*block]
   const roll=.032+2.67*lowBall-.55*x
   const tilt=kind==='drop'&&n===3?-1.19*smooth(t,.62,.855):0
-  const offset=.12*Math.cos(roll)
-  const left=[x+.12*Math.sin(roll),y-offset*Math.cos(tilt),z-offset*Math.sin(tilt)]
   const right=[hip[0]-.226,hip[1]+.068,hip[2]+.052]
   const pose={
     hip,lean,yaw:0,twist:0,
-    feet:[[-.305,.08,-1.083],[.306,.08,-1.113]],
+    feet:[[-.305,.1015,-1.083],[.306,.1015,-1.113]],
     footYaw:[-.88,.85],pitch:[.156,.153],
     knees:[[-.604,.39,-.581],[.64,.39,-.568]],
-    elbows:[[-.44,.535,-1.262],[.406,.454,-1.03]],
-    hands:[right,left],mitt,mittRotation:[tilt,0,roll],
+    elbows:[[-.44,.535,-1.262],[.406-.245*lowBall-.211*block,.454,-1.03]],
+    hands:[right,null],mitt,mittRotation:[tilt,0,roll],
   }
   if(kind==='drop' && n===2) {
-    const reachIn=smooth(t,.565,.7)
+    const reachIn=smooth(t,.565,.698)
     const exchange=path.position(Math.max(.69,Math.min(t,.823)))
     const center=lerp(add(right,[0,.024,.05]),exchange,reachIn)
-    pose.grip=[add(center,[-.042,-.012,.01]),null]
+    // Only wrap the fingers around the ball while transferring it.
+    if(t>=.698 && t<=.823) pose.grip=[exchange,null]
     pose.hands[0]=add(center,[-.065,-.039,-.024])
   }
   return pose

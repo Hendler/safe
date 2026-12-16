@@ -26,8 +26,12 @@ function traverse(runner,start,end,t,{raised=true,depart=true,plant=false}={}) {
     const brake=smooth(x,-.84,0)
     p.feet[1]=lerp(p.feet[1],[-.47,.08,-.14],brake)
     p.pitch[1]=mix(p.pitch[1],0,brake)
-    p.hands[0]=lerp(p.hands[0],[-.145,.949,.211],brake)
-    p.hands[1]=lerp(p.hands[1],[-.133,1.04,-.19],brake)
+    // Keep the elbows behind the wrists while the runner slows. Otherwise
+    // the pole can cross the shoulder-to-hand axis and reverse the bend.
+    for(const [i,side] of [[0,1],[1,-1]]){
+      p.hands[i]=lerp(p.hands[i],add(p.hip,[.166+.072*i,.17+.096*i,.214*side]),brake)
+      p.elbows[i]=lerp(p.elbows[i],add(p.hip,[-.173,.149,.239*side]),brake)
+    }
     p.lean=mix(p.lean,.13,brake)
   }
   if(depart) {
@@ -47,7 +51,7 @@ function traverse(runner,start,end,t,{raised=true,depart=true,plant=false}={}) {
 
 // Receiver keeps a planted foot on the bag. An explicit glove pocket, not
 // the center of the avatar, defines the endpoint of each throw.
-function receive(actor,foot,yaw,pocket,{bag=true,crouch=0,nod=0,other,roll=0}={}) {
+function receive(actor,foot,yaw,pocket,{bag=true,crouch=0,nod=0,other,roll=0,elbow,guide,grip,release}={}) {
   const offset=forward(yaw-Math.PI/2,.38)
   const hip=mark(add(foot,offset.map(v=>v/2)),.80-.31*crouch)
   const right=mark(add(foot,offset),.08)
@@ -57,6 +61,7 @@ function receive(actor,foot,yaw,pocket,{bag=true,crouch=0,nod=0,other,roll=0}={}
     hip,yaw,lean,nod:nod-lean*.52,feet:[right,left],
     footYaw:[yaw-.45,yaw+.38],
     hands:[other??add(hip,[offset[0]*.76,.16,offset[2]*.76]),null],
+    elbows:[elbow?add(hip,elbow):null,guide],release,grip:grip?[grip,null]:undefined,
     mitt:pocket,mittRotation:[-.14,yaw,roll],
   })
 }
@@ -168,7 +173,7 @@ function appeal(ctx,v) {
   const release=secure+.095, arrival=release+.25, returned=.619, turn=.354
   const field=defense(ctx,8), receiver=defense(ctx,5), runner=run(ctx,10)
   const glove=[-15.81,1.41,-23.4]
-  const overhead=add(glove,[-.27,.04,-.09])
+  const overhead=add(glove,[-.43,.04,-.092])
   const atThird=add(third,[-.15,1.14,-.32])
   const approach=throwTo([-7.14,5.47,-10.3],glove,1.03)
   const bob=throwTo(glove,glove,.71)
@@ -187,8 +192,13 @@ function appeal(ctx,v) {
     const reach=smooth(t,.04,touch)
     const step=add(glove,[1.11*(1-reach)-.06,-1.41,-.435])
     const ready=lerp(add(step,[.073,.96,.33]),glove,reach)
+    const palm=[-.0624,-.0404,.0296]
     receive(field,step,.32,lerp(ready,add(glove,[.11,-.35,.03]),arm),{
-      bag:false,other:lerp(add(ready,[-.07,-.12,0]),overhead,arm),nod:-.46*(1-arm)
+      bag:false,nod:-.46*(1-arm),
+      other:add(lerp(ready,overhead,arm),palm),
+      release:{ball:palm,weight:smooth(t,secure-.062,secure)*(1-smooth(t,release,release+.074))},
+      grip:arm>0&&t<=release?path(t):undefined,
+      elbow:[-.237,.265,.138],
     })
     receive(receiver,add(third,[.107,0,-.068]),-2.84,atThird)
     if(back&&t>turn) traverse(runner,pivot,third,smooth(t,turn,returned),{depart:false,plant:true})
@@ -225,7 +235,7 @@ function race(ctx,family,v) {
   const infielder=steal?ctx.player('blue','catcher',2):defense(ctx,3)
   const cover=defense(ctx,4)
   const field=add(first,[-1.27,.22,.22])
-  const thrown=steal?[-.08,1.49,.393]:pivot?add(first,[.055,1.47,-.395]):add(field,[.355,1.23,-.56])
+  const thrown=steal?[.177,1.452,.434]:pivot?add(first,[.055,1.47,-.395]):add(field,[.536,1.23,-.625])
   const pocket=add(second,steal?[.34,1.13,.78]:[-.567,1.14,.11])
   const tag=add(second,[.676,.85,.648])
   const stop=add(second,[.579,0,.579])
@@ -244,6 +254,9 @@ function race(ctx,family,v) {
       const step=pivot?smooth(t,pickup,.462):raised
       const p=lerp(gather,thrown,step)
       p[1]=mix(gather[1],thrown[1],raised)
+      // Bring the ball around the front of the chest during the transfer.
+      // A straight line from the ground passes through the pivot shoulder.
+      if(!steal) p[0]-=(pivot?.26:.29)*4*raised*(1-raised)
       return p
     }
     if(t<=receiveAt) return throwBall(throwBall.seconds*ramp(t,release,receiveAt))
@@ -257,9 +270,17 @@ function race(ctx,family,v) {
     const step=pivot?smooth(t,pickup,.462):0
     const foot=steal?[-.31,0,.79]:lerp(add(field,[.37,-.22,-.29]),first,step)
     const glove=lerp(hand,add(foot,steal?[.08,.99,-.24]:[-.21,.99,-.29]),transfer)
-    const free=lerp(add(hand,[-.044,.179,-.067]),hand,transfer)
+    // The hand closes behind the ball, with a different arm slot for
+    // the catcher, the pivot and a quick throw from the grass.
+    const palm=steal?[.0565,-.0497,.0272]:pivot?[.012,-.053,-.059]:[-.036,-.019,-.069]
+    const elbow=steal?[.225,.203,-.078]:pivot?[.022,.245,-.166]:[-.078,.282,-.44]
+    const ready=smooth(t,pickup,pickup+.45*(release-pickup))
+    const free=add(hand,lerp([-.044,.179,-.067],palm,ready))
     receive(infielder,foot,yaw,glove,{bag:pivot&&step===1,crouch:steal?.68*(1-raised):1-raised,
-      other:free,roll:steal?0:2.72*(1-raised)})
+      other:free,elbow,roll:steal?0:2.72*(1-raised),
+      grip:t<=release&&transfer>0?hand:null,
+      release:{ball:palm,weight:ready*(1-smooth(t,release,release+.074))},
+      guide:pivot?add(foot,[-.26,.48+.49*raised,.236]):null})
   }
   return (t,explained)=>{
     // Look across the line of travel. This keeps the plate and second on

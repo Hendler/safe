@@ -42,6 +42,20 @@ The 3D player and equipment meshes are built from custom geometry, with procedur
 
 The diamond uses the [Little League field dimensions](https://www.littleleague.org/league-officials/field-specifications/). Flight modeling draws on [Nathan’s simplified drag model](https://baseball.physics.illinois.edu/DragTPTMay2014.pdf).
 
+## Inspect the players outside the browser
+
+Run `npm run render:rig` to draw nine sample poses and grip details to `test-results/rig.png`. The Node script rasterizes the game's posed Three.js triangles on the CPU. It isolates a player under neutral lighting so you can see the joints and equipment without a backdrop or replay graphics. It needs no graphics driver, browser or network after installation.
+
+To compare the same grip from two angles and examine the catcher’s transfer, run
+
+```sh
+npm run render:rig -- test-results/grips.png tip-1:batter:.53:0:bat tip-1:batter:.53:-90:bat drop-2:catcher:.823:0:right
+```
+
+Each view uses `play:role:time:yaw:focus:tilt`. Time is the normalized scene time passed to `frame` before playback retiming. Angles are in degrees. Focus defaults to `body` and also accepts `bat`, `left`, `right` or `mitt`. The optional `SIZE` and `COLS` environment variables set the panel width in pixels and the number of columns.
+
+The rig keeps bone lengths fixed. The pelvis moves to accommodate foot placement, the shoulder follows an extended arm, and the elbow skin and jersey deform as the joints turn. The hands use separate grip and relaxed shapes. Test new poses with `npm test` to check for unreachable targets, then inspect the release and the frames on either side.
+
 ## Verify and publish
 
 ```sh

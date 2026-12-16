@@ -6,6 +6,7 @@
     "dev": "vite",
     "build": "vite build --base=./ && node scripts/standalone.js",
     "preview": "vite preview",
+    "render:rig": "node scripts/render-rig.js",
     "test": "node --test tests/*.test.js",
     "test:e2e": "playwright test"
   },

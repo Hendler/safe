@@ -10,7 +10,7 @@ const swing=[
   [.43,-.57,.49,1.55,-.30,1.54,-.4],
   [.56,-.43,.603,1.19,2.67,-.12,-4.2],
   [.72,.056,.424,.41,3.4,-1.42,-4.3],
-  [.89,.35,.183,-.19,.37,-1.65,-.3],
+  [.89,.346,.217,-.19,.37,-1.65,-.3],
   [1,.24,.08,0,-2.46,0,0],
 ]
 export function step(phase){
@@ -30,18 +30,26 @@ export function stride(x,bag=false) {
   const phase=wrap(x/cycle), hipX=x-.24
   const drive=Math.cos(phase*2*Math.PI+.35)
   const lift=bag?baseHeight*smooth(x,-.42,0)*(1-smooth(x,.6,1.05)):0
-  const hipY=.812-.039*Math.cos((phase-.135)*4*Math.PI)+lift*.46
+  const hipY=.805-.032*Math.cos((phase-.135)*4*Math.PI)+lift*.46
   const legs=[step(phase),step(wrap(phase+.5))]
   const feet=legs.map(([dx,y],i)=>[hipX+dx,y+(i===0?lift:0),i===0?.067:-.067])
+  // Swing the upper arm opposite its leading knee. The lower arm folds
+  // toward the chest at the front and opens as it passes the hip.
+  const lean=.225+.027*drive, twist=-drive*.21
+  const elbows=[]
   const hands=[1,-1].map(side=>{
     const swing=-side*drive
-    const elbow=.12+.24*swing
-    return [hipX+elbow+.072,hipY+.23+.19*swing,side*(.17+.035*(1-swing*swing))]
+    const upper=-.24+.86*swing, lower=upper+1.58+.30*swing
+    const depth=.158*side*Math.sin(twist)
+    const shoulderX=hipX+.435*Math.sin(lean)+depth*Math.cos(lean)
+    const shoulderY=hipY+.435*Math.cos(lean)-depth*Math.sin(lean)
+    const elbow=[shoulderX+.265*Math.sin(upper),shoulderY-.265*Math.cos(upper),side*.205]
+    elbows.push(elbow)
+    return [elbow[0]+.234*Math.sin(lower),elbow[1]-.234*Math.cos(lower),side*(.183-.027*swing)]
   })
-  return { hip:[hipX,hipY,0], yaw:halfPi, lean:.243+.027*drive, twist:-drive*.24,
-    gaze:drive*.23,nod:-.19, hands, feet, pitch:legs.map(l=>l[2]),
+  return { hip:[hipX,hipY,0], yaw:halfPi, lean, twist,
+    gaze:-twist,nod:-.19, hands, feet, pitch:legs.map(l=>l[2]),
     knees:feet.map(pt=>[hipX+.64,.6,pt[2]]),
-    elbows:[1,-1].map(s=>[hipX-.32,.85,s*.28]),
-    footYaw:[halfPi,halfPi],
+    elbows, footYaw:[halfPi,halfPi],
   }
 }

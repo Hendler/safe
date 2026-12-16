@@ -43,7 +43,7 @@ export function baseball(){
 
 export function baseballBat(){
   const root=new T.Group()
-  const profile=[[.01,0],[.024,.003],[.024,.014],[.014,.019],[.012,.24],[.015,.33],[.031,.53],[.033,.745],[.032,.756],[.025,.76],[0,.76]]
+  const profile=[[0,0],[.018,0],[.022,.002],[.023,.005],[.023,.012],[.020,.016],[.013,.019],[.012,.24],[.015,.33],[.031,.53],[.033,.745],[.032,.756],[.025,.76],[0,.76]]
   const barrel=solid(root,new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),24),0xc4945e,0,0,0,.4)
   barrel.material.metalness=.14
   for(const [y,r,h,color] of [[.122,.014,.205,0x17191d],[.232,.016,.018,0xba2026],[.572,.033,.016,0x26212b],[.597,.034,.009,0xd6a555],[.75,.033,.014,0x24242c]]) {

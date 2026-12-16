@@ -129,8 +129,9 @@ export function jersey(team,number) {
   const rows=[
     [.025,.069,.046,0],[.069,.119,.087,0],[.097,.131,.093,-.002],
     [.135,.127,.092,-.002],[.182,.121,.084,0],[.250,.129,.092,.002],
-    [.310,.145,.103,.002],[.364,.153,.106,.003],[.411,.166,.094,0],
-    [.437,.16,.076,0],[.451,.117,.065,0],[.461,.067,.056,0],[.464,.042,.037,0],
+    [.310,.145,.103,.002],[.364,.153,.106,.003],[.411,.169,.093,0],
+    [.437,.164,.081,0],[.453,.141,.069,0],[.468,.095,.061,0],
+    [.477,.059,.053,0],[.48,.044,.045,0],
   ]
   function panel(y,a,extra=0) {
     const [,w,d,z]=section(rows,y)
@@ -142,7 +143,7 @@ export function jersey(team,number) {
     const q=folds+extra
     return vec((w+q)*side,y,z+(d+q)*cos(a))
   }
-  const levels=range(32,t=>.025+.439*t)
+  const levels=range(34,t=>.025+.455*t)
   f.surface(levels,32,c.cloth,(y,a)=>{
     const ao=1-.31*gauss((y-.084)/.021)-.25*gauss((y-.365)/.055)*sin(a)**8
     return [panel(y,a),ao*(.97+.03*cos(7*a+19*y))]
@@ -157,7 +158,7 @@ export function jersey(team,number) {
   }
   const collar=(width,height,color)=>{
     f.surface([0,1],32,color,(k,a)=>{
-      const y=.455-.039*Math.max(0,cos(a))**4+height+k*width
+      const y=.467-.033*Math.max(0,cos(a))**4+height+k*width
       const p=panel(y,a,.0045)
       return [p]
     })
@@ -169,7 +170,7 @@ export function jersey(team,number) {
   const rear=(x,y,r)=>panel(.287+y,Math.PI+Math.asin(x/.134),r)
   lettering(f,c.name,.0057,front,team==='red'?'#fff2d2':c.trim,team==='red'?c.shade:'#b7c9db')
   lettering(f,String(number??7).slice(0,2),.0137,rear,c.trim,team==='red'?c.shade:'#b7c9db')
-  f.loft([[.418,.036,.040,.001,0,.48],[.449,.058,.052,-.003,0,.62],[.479,.050,.048,0,0,.86],[.528,.057,.054,.004,0,.88]],c.skin)
+  f.loft([[.418,.036,.040,.001,0,.48],[.449,.062,.058,-.003,0,.62],[.481,.054,.05,.001,0,.81],[.511,.053,.048,.009,0,.85],[.545,.055,.052,.017,0,.84]],c.skin)
   return f.mesh('Jersey '+number)
 }
 
@@ -282,20 +283,19 @@ export function boot(team,side) {
 
 export function upperArm(team) {
   const c=palette[team], f=new Form()
-  f.loft([[-.305,.008,.006],[-.299,.022,.022],[-.282,.032,.034],
-    [-.259,.035,.033],[-.234,.036,.034],[-.203,.042,.044,.003],
-    [-.149,.045,.045,.001,0,.73],[-.100,.048,.046,0,0,.7]],c.skin,15)
   const sleeve=[[-.167,.051,.051],[-.158,.056,.055],[-.124,.058,.059],
-    [-.096,.056,.06],[-.077,.059,.061],[-.049,.067,.066],[-.013,.068,.069],
-    [.006,.059,.060],[.016,.046,.046],[.022,.018,.018],[.024,.001,.001]]
+    [-.096,.057,.06],[-.077,.061,.061],[-.049,.065,.066],[-.025,.067,.068],
+    [-.004,.065,.067],[.012,.06,.062],[.026,.051,.054],[.038,.036,.039],
+    [.045,.018,.019],[.047,.002,.002]]
   function panel(y,a,lift=0) {
     const [,w,d]=section(sleeve,y)
     const fold=lift+.0028*sin(a*6+y*24)+.0018*cos(81*y+sin(3*a))
     return vec((w+fold)*sin(a),y,(d+fold)*cos(a))
   }
-  f.surface(range(13,t=>-.167+t*.191),16,c.cloth,(y,a)=>[panel(y,a)])
+  const levels=[...range(11,t=>-.167+t*.163),.012,.021,.026,.032,.038,.042,.045,.047]
+  f.surface(levels,20,c.cloth,(y,a)=>[panel(y,a),1-.16*gauss((y+.157)/.011)])
   for(const [y,h] of [[-.163,.009],[-.146,.004]]) {
-    f.surface([y,y+h],16,c.trim,(v,a)=>[panel(v,a,.0012)])
+    f.surface([y,y+h],20,c.trim,(v,a)=>[panel(v,a,.0012)])
   }
   f.cord(range(11,t=>panel(-.14+.16*t,PI,.0003)),.0013,c.trim)
   return f.mesh('Jersey sleeve and upper arm')
@@ -303,34 +303,90 @@ export function upperArm(team) {
 
 export function forearm(team) {
   const c=palette[team], f=new Form()
-  f.loft([[-.26,.019,.018],[-.236,.027,.022],[-.207,.028,.022],
+  f.loft([[-.247,.001,.001],[-.245,.011,.010],[-.24,.021,.018],[-.232,.025,.021],[-.207,.028,.022],
     [-.164,.029,.023,.001],[-.130,.033,.027,.002],[-.082,.04,.034,.004],
-    [-.057,.041,.037,.001],[-.034,.038,.036],[-.003,.033,.032],
-    [.014,.026,.027],[.029,.009,.01]],c.skin,16)
+    [-.057,.041,.037,.001],[-.037,.039,.036],[-.023,.036,.034],[-.012,.035,.033],
+    [0,.035,.034],[.011,.034,.033],[.023,.035,.033],[.036,.037,.036],
+    [.064,.041,.043,.002],[.089,.044,.044,.002,0,.91],
+    [.111,.045,.044,.001,0,.74],[.136,.046,.044,.001,0,.64]],c.skin,16)
   f.loft([[-.23,.029,.025],[-.225,.032,.027],[-.186,.032,.028],[-.18,.029,.026]],c.shade)
   f.loft([[-.219,.033,.028],[-.19,.033,.029]],c.accent)
   f.loft([[-.21,.0335,.0285],[-.204,.0335,.029]],snow)
   return f.mesh('Forearm and terry wristband',.68)
 }
 
-export function fist(team,side,batting) {
-  const c=palette[team], f=new Form()
-  const fingers=batting?snow:c.skin
-  f.loft([[-.094,.017,.031],[-.08,.026,.038],[-.057,.028,.04],
-    [-.034,.025,.033],[-.012,.025,.026],[.016,.022,.021]],fingers,13)
-  // Curled phalanges and an opposing thumb leave the grip on the inside.
-  for(let i=0;i<4;i++) {
-    const z=.027-i*.018
-    const y=-.084+.004*Math.max(0,i-1)
-    f.oval(side*.002,y,z,.024,.017,.010,fingers,8,5,side*.45)
-    f.oval(-side*.017,y+.009,z,.014,.018,.009,fingers,7,5,side*.2)
+// A single skin from wrist to upper arm. Rotate cross sections around the
+// elbow with spherical interpolation. Blending positions linearly here
+// would pinch the joint to a point when a batter folds the elbow.
+export function flexElbow(arm) {
+  const {position,normal}=arm.geometry.attributes
+  const rest=position.array.slice(), normals=normal.array.slice()
+  const up=vec(0,1,0),direction=vec(),point=vec()
+  const q=new T.Quaternion(),turn=new T.Quaternion()
+  const rows=[]
+  for(let i=0;i<position.count;i++){
+    const y=position.getY(i)
+    if(y<=-.036)continue
+    if(rows.at(-1)?.y!==y)rows.push({y,start:i,end:i,weight:T.MathUtils.smoothstep(y,-.036,.036)})
+    rows.at(-1).end=i+1
   }
-  f.oval(-side*.021,-.045,.022,.014,.031,.016,fingers,9,6,-side*.5)
-  f.oval(-side*.03,-.061,.013,.011,.019,.015,fingers,9,5,side*.25)
-  if(batting) {
-    f.loft([[-.018,.028,.029],[.004,.028,.027]],dark,12)
-    f.oval(side*.022,-.038,0,.006,.017,.024,c.accent)
-    f.cord([vec(side*.029,-.03,-.009),vec(side*.03,-.04,0),vec(side*.027,-.045,.016)],.0026,snow)
+  position.setUsage(T.DynamicDrawUsage)
+  normal.setUsage(T.DynamicDrawUsage)
+  arm.geometry.boundingSphere=new T.Sphere(vec(0,0,0),.26)
+  return shoulder=>{
+    direction.subVectors(shoulder,arm.position).normalize()
+      .applyQuaternion(turn.copy(arm.quaternion).invert())
+    turn.setFromUnitVectors(up,direction)
+    for(const {start,end,weight} of rows) {
+      q.identity().slerp(turn,weight)
+      for(let i=start;i<end;i++) {
+        point.fromArray(rest,3*i).applyQuaternion(q)
+        position.setXYZ(i,point.x,point.y,point.z)
+        point.fromArray(normals,3*i).applyQuaternion(q)
+        normal.setXYZ(i,point.x,point.y,point.z)
+      }
+    }
+    position.needsUpdate=normal.needsUpdate=true
   }
-  return f.mesh(batting?'Batting glove':'Throwing hand',.68)
+}
+
+// Keep the shirt tucked into the moving belt. The lower fabric follows the
+// pelvis, the upper back follows each moving scapula. Work in jersey space
+// from immutable rest data to allow arbitrary scrubbing.
+export function fitJersey(mesh) {
+  const {position,normal}=mesh.geometry.attributes
+  const rest=position.array.slice(), normals=normal.array.slice()
+  const hem=[], shoulders=[]
+  for(let i=0;i<position.count;i++) {
+    const x=rest[3*i],y=rest[3*i+1]
+    const waistWeight=1-T.MathUtils.smoothstep(y,.086,.256)
+    const across=T.MathUtils.smoothstep(Math.abs(x),.036,.166)
+    const weight=across*T.MathUtils.smoothstep(y,.241,.418)
+    if(waistWeight>0)hem.push([i,waistWeight])
+    if(weight>0)shoulders.push([i,x<0?0:1,weight])
+  }
+  position.setUsage(T.DynamicDrawUsage)
+  normal.setUsage(T.DynamicDrawUsage)
+  const q=new T.Quaternion(),v=new T.Vector3(),restPoint=new T.Vector3()
+  const shifts=[new T.Vector3(),new T.Vector3()]
+  const blend=(attr,data,i,w)=>{
+    restPoint.fromArray(data,i*3)
+    v.copy(restPoint).applyQuaternion(q).lerp(restPoint,1-w)
+    attr.setXYZ(i,v.x,v.y,v.z)
+  }
+  return (belt,right,left)=>{
+    q.copy(mesh.quaternion).invert()
+    shifts[0].copy(right).applyQuaternion(q)
+    shifts[1].copy(left).applyQuaternion(q)
+    for(const [i,side,weight] of shoulders) {
+      v.fromArray(rest,3*i).addScaledVector(shifts[side],weight)
+      position.setXYZ(i,v.x,v.y,v.z)
+    }
+    q.multiply(belt.quaternion)
+    for(const [i,w] of hem) {
+      blend(position,rest,i,w)
+      blend(normal,normals,i,w)
+    }
+    position.needsUpdate=normal.needsUpdate=true
+  }
 }
