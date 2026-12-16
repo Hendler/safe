@@ -1,7 +1,12 @@
 import { expect,test } from '@playwright/test'
 import { lineup } from '../src/game.js'
 
-test.use({ reducedMotion:'reduce',viewport:{width:480,height:900} })
+test.use({ viewport:{width:480,height:900} })
+
+test.beforeEach(async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'})
+  expect(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true)
+})
 
 test('WebGL draws the four play views, scrubs, and switches to the offline diagram',async ({page})=>{
   test.setTimeout(150_000)

@@ -179,9 +179,10 @@ test('a teaching clip downloads as a standalone SVG with the ruling', async ({ p
 })
 
 test.describe('small touch screen', () => {
-  test.use({ isMobile: true, hasTouch: true, viewport: { width: 360, height: 780 }, reducedMotion: 'reduce' })
+  test.use({ isMobile: true, hasTouch: true, viewport: { width: 360, height: 780 } })
 
   test('reduced motion holds the decisive frame and allows manual replay', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion:'reduce' })
     await page.addInitScript(()=>localStorage.setItem('safe.practice.v1',JSON.stringify({diagram:true})))
     await page.goto('/')
     await expect(button(page, 'Play')).toBeVisible()
