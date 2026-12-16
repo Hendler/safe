@@ -366,3 +366,33 @@ canvas.field{height:auto}
   .film .controls{padding-block:0}
   .views label{font-size:12px}
 }
+
+/* Optional one-time support, outside the playing and assessment controls. */
+.support-details{margin-top:16px}
+.support-details summary{color:#285686;font-size:15px;padding:12px 0}
+.support{
+  margin:24px auto 0;padding:18px 20px;max-width:680px;border-radius:15px;
+  background:#fff;border:1px solid var(--line);overflow-wrap:anywhere
+}
+.support-details .support{margin-top:4px}
+.support-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.support h2{font-size:19px;letter-spacing:-.035em}
+.support button{flex:none;white-space:nowrap;min-height:44px;font-size:14px;color:#445574;padding:0 5px}
+.support p{font-size:15px;line-height:1.5;margin-top:6px;color:#455675}
+.tip-options{display:grid;grid-template-columns:repeat(3,1fr) 1.65fr;gap:8px;margin:16px 0}
+.tip-options a{
+  border:1px solid #bed1e8;color:#174e8e;border-radius:10px;min-height:46px;
+  font-size:16px;font-weight:700;padding:6px 4px;text-align:center
+}
+.tip-options a:last-child{background:var(--navy);color:white;border-color:var(--navy)}
+.tip-options a:hover{background:#ecf4ff}
+.tip-options a:last-child:hover{background:#284362}
+.support button:hover{text-decoration:underline}
+.support .sponsor-note{font-size:14px}
+.support .checkout-note{font-size:13px;margin-top:12px;color:var(--muted)}
+@media(max-width:500px){
+  .support{padding:14px}
+  .support h2{font-size:17px}
+  .tip-options{grid-template-columns:repeat(3,1fr)}
+  .tip-options a:last-child{grid-column:1/-1}
+}

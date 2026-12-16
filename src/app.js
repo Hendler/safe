@@ -5,6 +5,7 @@ import '@fontsource/inter/latin-700.css'
 import '@fontsource/inter/latin-800.css'
 import '@fontsource/montserrat/latin-900-italic.css'
 import './style.css'
+import {offerSupport,supportOnProgress} from './support.js'
 import {mountExams} from './academy/view.js'
 import {notice,terms,rulesUrl} from './terms.js'
 import { icon,logo } from './icons.js'
@@ -146,6 +147,7 @@ function summary() {
     ${missed.length?`<button class="primary" data-do="misses">Retry missed plays ${icon('repeat',18)}</button>`:''}
     <button class="${missed.length?'secondary':'primary'}" data-do="restart">Practice again</button>
     </div></section>`+scorecard()
+  offerSupport(main,state.session)
 }
 
 const thumbnails=new Map()
@@ -196,6 +198,7 @@ function progress(){
       <button class="primary" data-do="restart">Practice all ${icon('arrow',18)}</button>
       ${missed?`<button class="secondary" data-do="review">Retry missed plays (${missed})</button>`:''}
     </div><p class="note">Attempts and bookmarks are stored in this browser only.</p>`
+  supportOnProgress(main)
 }
 
 function scenes(){

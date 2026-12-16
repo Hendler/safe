@@ -28,6 +28,7 @@ jobs:
       - run: npm test
       - run: npm run build
         env:
+          SAFE_STRIPE_LINKS: ${{ vars.SAFE_STRIPE_LINKS }}
           VITE_SOURCE_SHA: ${{ github.sha }}
       - name: Stamp the deployed page with the tested revision
         run: sed -i "s|<head>|<head><meta name='revision' content='$GITHUB_SHA'>|" dist/index.html

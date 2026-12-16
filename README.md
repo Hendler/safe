@@ -38,6 +38,19 @@ npm run dev
 
 Run `npm run build` for GitHub Pages. After the build, open the project’s `index.html` directly, copy `dist/safe.html` for offline use, or run `npm run preview` for the production site. The app needs no backend, account or remote assets. Saved calls, attempts, bookmarks and preferences use local storage. Browsers may restrict storage for local files or private sessions. In that case the app keeps progress in memory for the visit.
 
+## Optional Stripe support
+
+After completing a full practice round or the entire course, learners can give a one-time $5, $10 or $20 tip, or choose a sponsorship of $50 or more. Dismissal persists in the browser. The collapsed **Support SAFE** section on **Progress** remains available. No checkout links appear unless the full set is configured. No Stripe scripts, secret keys, webhooks or app accounts are needed on Pages.
+
+1. With the [Stripe CLI](https://docs.stripe.com/stripe-cli), run `stripe login` and check the receiving account with `stripe whoami`. Run `node scripts/setup-stripe.js` for an offline preview. The helper uses the CLI’s login. Keep Stripe API keys out of this repository and GitHub Actions.
+2. Run `node scripts/setup-stripe.js --test` to create or reuse sandbox links. To inspect them locally, run `SAFE_STRIPE_LINKS="$(node scripts/setup-stripe.js --test)" npm run dev -- --mode stripe-test`. Use **Progress** to check each destination, the sponsor minimum and the two optional fields. The production build rejects test links.
+3. Run `node scripts/setup-stripe.js --live` to create or reuse live [Payment Links](https://docs.stripe.com/payment-links/create). This prints one public JSON object mapping 5, 10, 20 and 50 to four distinct checkout URLs. Check them in Stripe before publishing.
+4. Save only that JSON output in the GitHub Actions **repository variable** `SAFE_STRIPE_LINKS`. Run the Pages workflow on main or merge the change to deploy it. Remove the variable and rebuild to hide checkout. Deactivate links in Stripe to stop accepting payments from old copies as well.
+
+### Sponsor credits
+
+The $50+ checkout lets a sponsor choose a higher one-time amount. Check successful payments and their [custom fields](https://docs.stripe.com/payment-links/customize) in the Stripe Dashboard. For a paid sponsorship of at least US$50, review the optional `feature` request. Implementation is not guaranteed. When `recognition` is `contact`, confirm the desired public name by email before adding it as a string to `src/sponsors.json` and redeploying. Blank or anonymous selections stay private. Never commit payment records, email addresses, request text or billing names. This manual step keeps payment verification off the client.
+
 ## Teach a play
 
 Pick a variation from the play library. Use the scrubber, expanded view and quarter-speed playback to isolate the decision. Each answer replays the scene with highlights. Reduced-motion mode starts on the deciding frame. Use **Save SVG** after a call to download a self-contained, looping illustration with the ruling. Open it in a browser or embed it as an image. Some slide apps only display a still frame.
