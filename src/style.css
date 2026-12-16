@@ -319,3 +319,14 @@ dialog .primary{width:100%}
   button,a{transition:none}
   button:active,.choices button:hover,.primary:hover,article:hover{transform:none}
 }
+canvas.field{height:auto}
+.three-d .bug.box-view{left:3%;right:auto;top:5%;bottom:auto}
+.play-caption{
+  position:absolute;left:3%;bottom:20%;max-width:75%;pointer-events:none;
+  background:#0c1d32e8;color:#fff;letter-spacing:.012em;font-size:clamp(11px,1.24vw,17px);
+  border-radius:6px;font-weight:650;padding:6px 10px;line-height:1.25
+}
+.three-d .cue.low{top:5%;right:3%;bottom:auto;transform:none}
+@media(max-width:500px){
+  .play-caption{bottom:22%;padding:4px 7px}
+}

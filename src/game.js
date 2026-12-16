@@ -13,7 +13,7 @@ export const speeds = [0.25, 0.5, 1, 1.5]
 export const storageKey = 'safe.practice.v1'
 export const initial = () => ({
   catalogSize:lineup.length, session:lineup.slice(), cursor:0, picks:{}, history:{}, saved:[],
-  sound:false, autoplay:true, speed:1, finished:false
+  sound:false, diagram:false, autoplay:true, speed:1, finished:false
 })
 
 const validIds = ids => Array.isArray(ids) ? [...new Set(ids.filter(id=>byId.has(id)))] : []
@@ -38,6 +38,7 @@ export function restore(raw) {
         typeof record.last==='boolean') state.history[id]=record
   }
   if (extend && data.finished && ids.every(id=>id in state.picks)) state.cursor=ids.length
+  state.diagram=data.diagram===true
   state.sound=data.sound===true
   state.autoplay=data.autoplay!==false
   if (speeds.includes(data.speed)) state.speed=data.speed

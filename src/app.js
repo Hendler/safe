@@ -214,9 +214,11 @@ function start(ids) {
 function settings(){
   dialog.innerHTML=`
     <div class="dialog-top"><h2 id="settings-title">Practice settings</h2>${btn('close','Close','close')}</div>
+    <label>Use illustrated diagrams<input type="checkbox" name="diagram" ${state.diagram?'checked':''}></label>
     <label>Autoplay new plays<input type="checkbox" name="autoplay" ${state.autoplay?'checked':''}></label>
     <label>Sound effects<input name="sound" type="checkbox" ${state.sound?'checked':''}></label>
     <label>Playback speed<select name="speed">${speedOptions(state.speed)}</select></label>
+    <p>Plays use 3D when WebGL 2 is available. Saved SVGs use the illustrated view.</p>
     <p>After each call, a replay highlights the ruling. If reduced motion is on, press play to animate.</p>
     <p>Practice uses Little League Baseball Majors regular-season rules. Independent training aid.</p>
     <button class="primary" data-do="close">Done</button>`
@@ -229,6 +231,7 @@ document.addEventListener('change',event=>{
     else { newSession(state,topicIds(el.value),false); showPlay() }
   }
   if (el.closest('dialog')){
+    if(el.name==='diagram') {state.diagram=el.checked;render(false)}
     if(el.name==='speed') state.speed=Number(el.value)
     if(el.name==='autoplay') state.autoplay=el.checked
     if(el.name==='sound') {

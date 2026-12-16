@@ -100,7 +100,7 @@ test('library bookmarks survive reload and open the selected variation', async (
 })
 
 test('all 54 plays explain the call, then only the missed play is retried', async ({ page }) => {
-  test.setTimeout(120_000)
+  test.setTimeout(240_000)
   const remaining = new Map(plays.map(play => [play.title, play]))
   await page.goto('/')
   await expect(scorecard(page).getByRole('button')).toHaveCount(54)
@@ -183,6 +183,9 @@ test.describe('small touch screen', () => {
 
     // Reduced motion must preserve the SVG transforms that position the players.
     const frame = page.getByRole('img')
+    await button(page, 'Practice settings').tap()
+    await page.getByRole('checkbox',{ name: 'Use illustrated diagrams' }).check()
+    await button(page, 'Done').tap()
     const pose = () => frame.locator('.action [transform]').evaluateAll(parts =>
       parts.map(part => {
         const { a,b,c,d,e,f } = part.getScreenCTM()

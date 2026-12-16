@@ -1,3 +1,4 @@
+import {mount3D} from './three/view.js'
 import {scene,drawing,camera,situation,cueTime,playTime} from './art/scene.js'
 import {icon} from './icons.js'
 import {speeds} from './game.js'
@@ -43,9 +44,8 @@ function scoreBug(id) {
 
 export function mountReplay(host,play,state,explained,save) {
   const {id}=play
-  const end=playTime(id,1)
   const startAuto=!reduced.matches && (state.autoplay || explained)
-  host.innerHTML=`<div role="img" aria-label="${play.setup}">${drawing(id,startAuto?0:end)}</div>
+  host.innerHTML=`<div role="img" aria-label="${play.setup}"></div>
     ${scoreBug(id)}
     ${explained?`<div class="replay-label">Replay</div><div class="cue ${/^(fly|force)-/.test(id)?'low':id.startsWith('time-')?'middle':''}" hidden>${play.cue}</div>`:''}
     <div class="controls">
@@ -57,11 +57,22 @@ export function mountReplay(host,play,state,explained,save) {
       ${button('expand','Expand animation','fullscreen')}
     </div>`
   const get=s=>host.querySelector(s)
-  const field=get('.field'), action=get('.action'), toggle=get('[data-video=toggle]'), expand=get('[data-video=expand]')
+  const picture=get('[role=img]')
+  const toggle=get('[data-video=toggle]'), expand=get('[data-video=expand]')
   const timeline=get('.timeline'), clock=get('.clock'), speed=get('.speed select'), cue=get('.cue')
   const events=new AbortController()
   const options={signal:events.signal}
   let running=false,frame=0,elapsed=0,last=0,expanded=false
+  let gfx,field,action
+  function fallback() {
+    gfx?.stop()
+    gfx=null
+    host.classList.remove('three-d')
+    picture.innerHTML=drawing(id,0)
+    field=get('.field')
+    action=get('.action')
+    draw(elapsed)
+  }
   const contact=contactTime[id]??(id.startsWith('third')?.81:2)
   function draw(ms,audible=false) {
     const prev=elapsed
@@ -74,8 +85,11 @@ export function mountReplay(host,play,state,explained,save) {
       note(124,0,.09,'triangle',.35)
       note(352,0,.05,'triangle',.19)
     }
-    if (explained) field.setAttribute('viewBox',camera(id,t))
-    action.innerHTML=scene(id,t,explained)
+    if(gfx) gfx.draw(t,explained)
+    else {
+      if (explained) field.setAttribute('viewBox',camera(id,t))
+      action.innerHTML=scene(id,t,explained)
+    }
     timeline.value=elapsed
     timeline.style.setProperty('--at',fraction*100+'%')
     clock.textContent=`0:0${Math.floor(elapsed/1000)} / 0:04`
@@ -122,7 +136,7 @@ export function mountReplay(host,play,state,explained,save) {
     save()
   })
   toggle.onclick=()=>setRunning(!running)
-  get('.field').onclick=()=>setRunning(!running)
+  picture.onclick=()=>setRunning(!running)
   get('[data-video=replay]').onclick=()=>{ draw(0); setRunning(true) }
   expand.onclick=()=>setExpanded(!expanded)
   timeline.oninput=()=>{
@@ -139,9 +153,13 @@ export function mountReplay(host,play,state,explained,save) {
   reduced.addEventListener('change',()=>{
     if (reduced.matches) { setRunning(false); draw(duration) }
   },options)
+  if(!state.diagram) gfx=mount3D(picture,id,fallback)
+  host.classList.toggle('three-d',!!gfx)
+  if(!gfx) fallback()
   draw(startAuto?0:duration)
   setRunning(startAuto)
   return ()=>{
+    gfx?.stop()
     events.abort()
     cancelAnimationFrame(frame)
     if(expanded) setExpanded(false)
