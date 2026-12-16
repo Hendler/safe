@@ -184,7 +184,10 @@ test.describe('small touch screen', () => {
     // Reduced motion must preserve the SVG transforms that position the players.
     const frame = page.getByRole('img')
     const pose = () => frame.locator('.action [transform]').evaluateAll(parts =>
-      parts.map(part => Array.from(part.getScreenCTM().toFloat64Array())))
+      parts.map(part => {
+        const { a,b,c,d,e,f } = part.getScreenCTM()
+        return [a,b,c,d,e,f]
+      }))
     const heldPose = await pose()
     expect(heldPose.length).toBeGreaterThan(10)
     const still = await frame.screenshot({ animations: 'disabled' })
@@ -262,6 +265,7 @@ test('a round can be practiced separately, resumed and filtered in the library',
   await expect(scorecard(page)).toContainText('1 missed')
   await expect(scorecard(page)).toContainText('1 correct')
   await page.getByRole('link', { name: 'Play library' }).click()
+  await expect(page.getByRole('heading', { name: 'Play library' })).toBeVisible()
   await topic(page).selectOption(round)
   await expect(page.getByRole('article')).toHaveCount(18)
   await expect(page.getByText('A chopper off the plate')).toBeVisible()
