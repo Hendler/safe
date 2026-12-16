@@ -112,6 +112,7 @@ test('all 54 plays explain the call, then only the missed play is retried', asyn
     expect(play, 'Missing or duplicate play: ' + title).toBeDefined()
     remaining.delete(title)
     await expect(page.getByRole('img', { name: play.setup })).toBeVisible()
+    await expect(page.locator('canvas.field'), play.id).toBeVisible()
     const choice = i === 0 ? 1 - play.answer : play.answer
     await button(call(page), play.choices[choice]).click()
     await expect(call(page).getByRole('heading')).toHaveText(play.choices[play.answer])
@@ -119,6 +120,7 @@ test('all 54 plays explain the call, then only the missed play is retried', asyn
     await expect(call(page).getByRole('link', { name: play.rule })).toHaveAttribute('href', play.source)
     await timeline(page).press('End')
     await expect(page.getByText(play.cue, { exact: true })).toBeVisible()
+    await expect(page.locator('canvas.field'), play.id+' replay').toBeVisible()
     await button(page, i === 53 ? 'See results' : 'Next play').click()
   }
   await expect(page.getByRole('heading', { name: '53 of 54 correct' })).toBeVisible()

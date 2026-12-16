@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { add,lerp,mix,smooth,ramp,radius,G,rebound } from './physics.js'
+import { add,lerp,mix,smooth,ramp,radius,G,rebound,slideDistance } from './physics.js'
 import { stride } from './stride.js'
 
 const h=radius+.007
@@ -31,32 +31,74 @@ export function boxFoot(t,v) {
   return foot
 }
 
+// Push off the rear foot and release the bat behind the plate. Each foot
+// lifts, travels, plants and supports the hips until the next stride.
+function leaveBox(actor,bat,t,pose) {
+  const u=ramp(t,.385,.84)
+  function plant(from,to,a,b,height) {
+    const step=smooth(u,a,b)
+    const point=lerp(from,to,step)
+    point[1]+=height*Math.sin(Math.PI*step)
+    return point
+  }
+  const [rear,front]=pose.feet
+  const first=plant(rear,[.61,.08,.956],0,.45,.232)
+  pose.feet=[
+    plant(first,[.164,.08,2.657],.7,1,.312),
+    plant(front,[.351,.08,2.012],.365,.793,.298),
+  ]
+  const push=smooth(u,0,.35)
+  pose.hip=add(pose.hip,[-.3*u*u,.051*push+.032*Math.sin(u*17),.718*u+1.65*u*u])
+  pose.yaw=mix(pose.yaw,-.45,push)
+  pose.twist=mix(pose.twist,-.19*Math.cos(u*9),push)
+  pose.gaze*=1-push
+  pose.lean+=.154*push
+  pose.footYaw=[mix(pose.footYaw[0],-.062,push),mix(pose.footYaw[1],-.251,smooth(u,.36,.71))]
+  pose.hands=pose.hands.map((hand,i)=>{
+    const side=i===0?-1:1
+    const pump=side*.206*Math.cos(u*8.4)
+    return lerp(hand,add(pose.hip,[side*.187,.24+pump*.7,.214+pump]),push)
+  })
+  if(u>0) delete pose.grip
+  actor.pose(pose)
+  const fall=.794*u
+  const drop=fall*fall*G/2
+  bat.position.y=Math.max(.034,bat.position.y-drop)
+  const land=Math.sqrt(2*(.752+.26-.034)/G)
+  const travel=Math.min(fall,land)+slideDistance(.91,.54,fall-land)/.91
+  bat.position.x+=.81*travel
+  bat.position.z-=.42*travel
+  const direction=up.clone().applyQuaternion(bat.quaternion)
+  direction.y*=1-smooth(drop,0,.885)
+  bat.quaternion.setFromUnitVectors(up,direction.normalize())
+}
+
 function chalk(ctx,v,box) {
   const actor=ctx.player('red','batter',4)
   const high=box&&v!==1,contact=box?.42:.19
-  const centerZ=high?.681:.19, axis=new T.Vector3()
+  const centerZ=high?.681:box?.19:.145, axis=new T.Vector3()
   return (t,explained)=>{
-    const approach=smooth(t,0,contact), follow=smooth(t,box?.65:.19,box?1:.413)
+    const approach=box?smooth(t,0,contact):ramp(t,0,contact)
+    const follow=box?smooth(t,.65,1):1-(1-ramp(t,.19,.385))**1.25
     const pivot=approach+follow*.45
     const direction=1.77*(1-approach)-1.96*follow
-    const out=box?0:smooth(t,.31,.84)
     const foot=box?boxFoot(t,v):[.581,.08,.346]
-    const knob=[.518+.024*follow,.702+.196*(1-approach)+.26*follow,centerZ-.344*(1-approach)+.16*follow]
+    const knob=[.518+.024*follow,(box?.702:.752)+.196*(1-approach)+.26*follow,centerZ-.344*(1-approach)+.16*follow]
     axis.set(-Math.cos(direction),.77*(1-approach)+.67*follow,-Math.sin(direction)).normalize()
     function at(dist){return add(knob,axis.clone().multiplyScalar(dist).toArray())}
-    actor.pose({
+    const pose={
       hip:[.642-.061*pivot,.735-.032*approach,high?.377+.171*pivot:-.053+.063*pivot],
       feet:[[.631,.08,high?.11:-.305],foot],
       footYaw:[-1.44+.52*pivot,-1.43],yaw:-1.56+.205*pivot,
       lean:.21, twist:-.43+.667*pivot, gaze:.67-.507*pivot, nod:.516,
       hands:[add(at(.113),[.032,.012,-.056]),add(at(.048),[.034,.013,.052])],
       grip:[at(.113),at(.048)],
-    })
+    }
     ctx.bat.visible=true
     ctx.bat.position.fromArray(knob)
     ctx.bat.quaternion.setFromUnitVectors(up,axis)
-    actor.root.position.set(0,0,1.93*out)
-    ctx.bat.position.z+=1.93*out
+    if(!box&&t>.385) leaveBox(actor,ctx.bat,t,pose)
+    else actor.pose(pose)
     // Keep the precise contact window still for the box judgment.
     const ball=box?[0,.702+.17*(1-approach),centerZ+.067+1.67*(1-approach)+1.86*follow]:plateTrack(t,v)
     ctx.ball.position.fromArray(ball)
