@@ -14,6 +14,20 @@
   <main id="main"></main>
   <dialog aria-labelledby="settings-title"></dialog>
   <noscript>Enable JavaScript to practice with animated plays.</noscript>
-  <script type="module" src="./src/app.js"></script>
+  <script type="module">
+    if (location.protocol === 'file:' && !import.meta.env?.PROD) {
+      // Browsers block external modules on file URLs. Only follow the local
+      // shortcut when a standalone build has actually been generated.
+      const launcher = document.createElement('script')
+      launcher.src = './dist/open.js'
+      launcher.onerror = () => {
+        document.querySelector('main').textContent =
+          'To open Safe offline, run npm ci and npm run build in this folder, then refresh this page.'
+      }
+      document.body.append(launcher)
+    } else {
+      import('./src/app.js')
+    }
+  </script>
 </body>
 </html>

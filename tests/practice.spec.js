@@ -193,3 +193,14 @@ test.describe('small touch screen', () => {
     await expect(scorecard(page).getByText('1 missed')).toBeVisible()
   })
 })
+
+test('opening the project from disk loads an interactive offline play', async ({ page }) => {
+  const requests = []
+  page.on('request', request => requests.push(request.url()))
+  await page.goto(new URL('../index.html', import.meta.url).href, { waitUntil: 'commit' })
+  await page.waitForURL(new URL('../dist/safe.html', import.meta.url).href)
+  await button(call(page), 'Out').click()
+  await expect(call(page)).toContainText('Correct call!')
+  await expect(call(page)).toContainText(plays[0].explanation)
+  expect(requests.some(url => url.endsWith('/src/app.js') || /^https?:/.test(url))).toBe(false)
+})
