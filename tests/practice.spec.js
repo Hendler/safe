@@ -183,9 +183,40 @@ test.describe('small touch screen', () => {
 
     // Reduced motion must preserve the SVG transforms that position the players.
     const frame = page.getByRole('img')
-    const still = await frame.screenshot()
+    const pose = () => frame.locator('.action [transform]').evaluateAll(parts =>
+      parts.map(part => Array.from(part.getScreenCTM().toFloat64Array())))
+    const heldPose = await pose()
+    expect(heldPose.length).toBeGreaterThan(10)
+    const still = await frame.screenshot({ animations: 'disabled' })
     await page.emulateMedia({ reducedMotion: 'no-preference' })
-    expect((await frame.screenshot()).equals(still)).toBe(true)
+    await expect(button(page, 'Play')).toBeVisible()
+    expect(await pose()).toEqual(heldPose)
+    const normal = await frame.screenshot({ animations: 'disabled' })
+    // Compare the displayed pixels and report the extent of any mismatch.
+    if (!normal.equals(still)) {
+      const diff = await page.evaluate(async shots => {
+        const [a,b] = await Promise.all(shots.map(async png => {
+          const img = new Image()
+          img.src = 'data:image/png;base64,' + png
+          await img.decode()
+          const ctx = new OffscreenCanvas(img.width,img.height).getContext('2d')
+          ctx.drawImage(img,0,0)
+          return ctx.getImageData(0,0,img.width,img.height)
+        }))
+        const delta = { width:a.width, height:a.height, changed:0, max:0, top:a.height, bottom:0 }
+        for (let i=0;i<a.data.length;i+=4) {
+          const amount = Math.max(...[0,1,2,3].map(n=>Math.abs(a.data[i+n]-b.data[i+n])))
+          if (!amount) continue
+          const y = Math.floor(i/4/a.width)
+          delta.changed++
+          delta.max = Math.max(delta.max,amount)
+          delta.top = Math.min(delta.top,y)
+          delta.bottom = Math.max(delta.bottom,y)
+        }
+        return delta
+      }, [still,normal].map(shot=>shot.toString('base64')))
+      expect(diff.changed, JSON.stringify(diff)).toBe(0)
+    }
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await button(page, 'Play').tap()
     await button(page, 'Pause').tap()

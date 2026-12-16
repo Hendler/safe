@@ -36,7 +36,7 @@ export function chime(correct) {
 
 function scoreBug(id) {
   const {outs,occupied,label}=situation(id)
-  return `<div class="bug" aria-label="${outs} out${outs===1?'':'s'}, ${label}">
+  return `<div class="bug${id.startsWith('box-')?' box-view':''}" aria-label="${outs} out${outs===1?'':'s'}, ${label}">
     <div class="bases" aria-hidden="true">${[1,2,3].map(n=>`<i class="${occupied.includes(n)?'occupied':''}"></i>`).join('')}</div>
     <span>${outs} OUT${outs===1?'':'S'}</span></div>`
 }

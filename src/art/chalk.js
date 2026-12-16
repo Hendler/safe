@@ -232,7 +232,7 @@ function box(v,t,explained) {
     +(contact&&!next ? note(701,by-20,'BAT CONTACT') : '')
     +(late&&t>=.83 ? note(701,by-20,'THEN LANDS') : '')
     +(contact&&explained ? focus(...focusAt,ramp(t,.42,.76))
-        +note(heel?353:544,heel?191:129,cue) : '')
+        +note(heel?353:544,heel?191:161,cue) : '')
 }
 
 function step(from,to,t,start,end) {

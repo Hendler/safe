@@ -96,6 +96,8 @@ h1 i{display:inline-block;background:var(--red);height:.65em;width:.14em;transfo
 }
 .cue.middle{top:41%}
 .cue.low{top:auto;bottom:18%;right:50%;transform:translateX(50%)}
+/* The batter strides through the upper left of the overhead box camera. */
+.bug.box-view{left:auto;right:3%;top:auto;bottom:22%}
 .bug.hot{box-shadow:0 0 0 3px #ffe586}
 .cinema{overflow:hidden}
 .replay.expanded{position:fixed;z-index:5;inset:0;border-radius:0;background:#060e17;display:grid;place-items:center}
@@ -314,6 +316,6 @@ dialog .primary{width:100%}
   .refs .source{font-size:12px;gap:4px}
 }
 @media(prefers-reduced-motion:reduce){
-  *,*::before,*::after{transition:none!important}
+  button,a{transition:none}
   button:active,.choices button:hover,.primary:hover,article:hover{transform:none}
 }
