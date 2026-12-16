@@ -1,0 +1,84 @@
+.scene-nav,.scene-totals,.scene-transport,.shot-actions,.frames{display:flex;align-items:center}
+.scene-nav{gap:12px;margin-bottom:18px;justify-content:space-between}
+.scene-nav select{
+  width:min(42%,450px);height:46px;border:1px solid var(--line);border-radius:10px;
+  background:white;color:var(--ink);padding:0 14px;font-weight:650;font-size:16px;text-overflow:ellipsis
+}
+.scene-totals{gap:19px;font-size:14px;font-weight:600}
+.scene-totals button{min-height:40px;gap:5px;color:#355678}
+.scene-totals button:hover{text-decoration:underline}
+.scene-totals span{color:var(--teal)}
+#scenes :disabled{cursor:default;opacity:.55}
+.storyboard>*{min-width:0}
+.scene-picture{position:relative}
+.scene-picture canvas,.frames canvas{display:block;width:100%;height:auto}
+.scene-loading{position:absolute;inset:0;background:var(--navy);display:grid;align-content:center;justify-items:center;color:white}
+.scene-loading button{min-height:44px;text-decoration:underline}
+.scene-transport{gap:8px;padding:3px 14px;color:white}
+.scene-transport button{min-height:44px;padding-inline:5px;font-size:14px;gap:6px}
+.scene-transport [aria-pressed=true]{color:#ffdf76}
+.scene-transport output{font-size:14px;font-variant-numeric:tabular-nums;color:#ced9ec;padding-inline:12px;border-inline:1px solid #ffffff40}
+.frames{gap:10px;margin:14px 2px 3px}
+.frames button{flex:1;max-width:calc((100% - 20px)/3);position:relative;overflow:hidden;border-radius:9px;background:#253047;aspect-ratio:1.5}
+.frames button[aria-current]{box-shadow:0 0 0 2px white,0 0 0 4px var(--red)}
+.frames b{position:absolute;left:5px;top:5px;background:var(--navy);color:white;border-radius:6px;font-size:12px;min-width:25px;padding:4px}
+.frames [data-status=ready] b{background:var(--teal)}
+.frames [data-status=revise] b{color:#412800;background:#ffce47}
+.storyboard .call-card{padding:22px;align-self:start}
+.storyboard .meta{margin-bottom:12px;gap:9px}
+.storyboard .shot-time{color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:0}
+.storyboard h2{font-size:25px}
+.storyboard .setup{margin:11px 0;font-size:15px;line-height:1.5}
+.shot-focus{border-left:3px solid var(--red);padding-left:10px;font-size:15px;font-weight:650;margin-bottom:18px}
+.storyboard .views{margin:0 0 17px}
+.storyboard .views label{display:flex;align-items:center;font-size:13px;font-weight:600}
+.storyboard .views label:has([value=ready]:checked){background:var(--teal)}
+.storyboard .views label:has([value=revise]:checked){background:#ffce47;color:var(--ink)}
+.storyboard label[for=notes]{font-weight:650;font-size:14px}
+.storyboard textarea{resize:vertical;padding:10px 12px;color:inherit;margin:7px 0 16px;font:inherit;font-size:16px;border-radius:9px;border:1px solid #cfd7e1}
+.shot-actions{gap:10px}
+.shot-actions .secondary{padding-inline:15px}
+.shot-actions .secondary .icon{transform:rotate(180deg)}
+.shot-actions .primary{flex:1}
+.review-storage{font-size:12px;color:var(--muted);text-align:center;margin-top:11px}
+@media(min-width:801px) and (max-width:1040px){
+  .storyboard.workspace{grid-template-columns:1.45fr 1fr}
+  .storyboard .call-card{padding:16px}
+  .storyboard .views label{font-size:12px}
+  .scene-totals{gap:10px;font-size:13px}
+  .scene-nav select{width:40%}
+}
+@media(min-width:681px) and (max-width:940px){
+  header nav{gap:17px}
+  header nav a{font-size:14px;gap:5px}
+  header .wrap>a svg{width:120px}
+}
+@media(max-width:800px){
+  .scene-nav{display:block;margin-bottom:6px}
+  .scene-nav select{width:100%;height:43px}
+  .scene-totals{justify-content:space-between;gap:6px;margin-top:3px}
+  .storyboard .call-card{padding:16px}
+}
+@media(max-width:600px){
+  header nav a{font-size:12px;gap:4px}
+  .heading .export-review{font-size:13px;gap:5px;padding:0 10px;min-height:38px}
+  .scene-totals{font-size:12px}
+  .scene-totals .icon{display:none}
+  .scene-transport{gap:4px;padding:0 8px}
+  .scene-transport button,.scene-transport output{font-size:12px;padding-inline:4px}
+  .scene-transport .timeline{margin-inline:4px}
+  .frames{margin-top:10px;gap:7px}
+  .frames button{border-radius:6px}
+  .frames b{left:2px;top:2px;padding:2px;font-size:10px;min-width:17px;border-radius:4px}
+  .storyboard .meta{margin:0 0 7px;min-height:0}
+  .storyboard h2{font-size:21px}
+  .storyboard .setup{font-size:14px;margin-block:9px}
+  .shot-focus{font-size:14px;margin-bottom:13px}
+  .storyboard .views label{font-size:12px}
+  .shot-actions{order:-1;margin-bottom:12px}
+  .shot-actions button{min-height:40px;padding-block:8px;font-size:14px}
+}
+@media(max-width:410px){
+  .scene-totals{font-size:11px}
+  .scene-transport [data-scene=png] .icon{display:none}
+}

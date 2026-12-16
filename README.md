@@ -35,6 +35,14 @@ Each of the 54 plays opens with a six-second sequence of AI-generated baseball s
 
 The course uses 200 shots drawn from 18 WebP sheets. The web player fetches the sheets needed for the current play. The standalone file embeds all of them. A photo load failure switches to 3D or a diagram.
 
+### Review before generating video
+
+Open **Scenes** to start with the current practice play, or go directly to a shot using a fragment like `#scenes/first-1/3`. Pick a play or a thumbnail. **Start** and **End** show the clean images on either side of the selected shot. Drag the slider to check the ball path, or use **Save PNG** for the displayed frame. **Next shot** continues through the whole course.
+
+Mark each shot **Pending**, **Needs work** or **Ready** and add notes. The counters let you revisit pending or flagged shots. Reviews stay in this browser, separate from practice progress. **Export review** downloads the decisions, notes, timestamps and filenames for all 54 plays as JSON. No action in this screen generates video or sends images or notes to a service.
+
+After replacing a WebP sheet, run `node scripts/photo-versions.js` to refresh its fingerprint. Changing a photograph, shot definition or cut time returns affected reviews to Pending and keeps their notes.
+
 ### Export frames for editing
 
 ```sh

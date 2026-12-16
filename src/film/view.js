@@ -6,7 +6,7 @@ import { paint, sample } from './render.js'
 const urls=import.meta.glob('./*.webp',{eager:true,query:'?url',import:'default'})
 const url=sheet=>urls['./'+sheet+'.webp']
 const cache=new Map()
-function load(sheet) {
+export function loadSheet(sheet) {
   const cached=cache.get(sheet)
   cache.delete(sheet)
   if(cached) {
@@ -45,7 +45,7 @@ export function mountFilm(host,id,label,onReady,onFallback) {
   const sheets=new Map()
   let disposed=false,ready=false
   const names=[...new Set(shots.map(shot=>shot.sheet))]
-  Promise.all(names.map(async name=>sheets.set(name,await load(name)))).then(()=>{
+  Promise.all(names.map(async name=>sheets.set(name,await loadSheet(name)))).then(()=>{
     if(disposed) return
     ready=true
     onReady()

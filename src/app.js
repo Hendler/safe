@@ -9,6 +9,7 @@ import { icon,logo } from './icons.js'
 import { signal } from './art/signals.js'
 import { drawing } from './art/scene.js'
 import { poster } from './film/view.js'
+import { mountScenes } from './film/scenes.js'
 import { downloadClip } from './art/export.js'
 import { mountReplay,chime,speedOptions } from './replay.js'
 import { initial,restore,storageKey,byId,topics,drills,sameIds,lineup,newSession,answer,advance,score } from './game.js'
@@ -24,7 +25,7 @@ function save(){
   } catch { storage.hidden=false }
 }
 
-const pages={practice:'Practice',library:'Play library',progress:'Progress'}
+const pages={practice:'Practice',library:'Play library',scenes:'Scenes',progress:'Progress'}
 const hints={
   first:'Compare two moments. When does the fielder have both the ball and the base? When does the runner touch first?',
   tag:'Watch the glove all the way through the slide. Check the runner’s contact with second when the glove touches them.',
@@ -192,18 +193,25 @@ function progress(){
     </div><p class="note">Attempts and bookmarks are stored in this browser only.</p>`
 }
 
+function scenes(){
+  main.innerHTML=heading('Scene review',`<button class="secondary export-review">${icon('download',17)}Export review</button>`)+
+    '<div id="scenes"></div>'
+  stop=mountScenes(main.querySelector('#scenes'),main.querySelector('.export-review'),current().id)
+}
+
 function render(focus=true){
   stop?.()
   stop=null
   nav()
-  ;({practice,library,progress})[page]()
+  ;({practice,library,scenes,progress})[page]()
   if (focus) {
     main.querySelector('h1').focus({preventScroll:true})
     window.scrollTo(0,0)
   }
 }
 function changePage(){
-  page=Object.hasOwn(pages,location.hash.slice(1)) ? location.hash.slice(1) : 'practice'
+  const route=location.hash.slice(1).split('/')[0]
+  page=Object.hasOwn(pages,route)?route:'practice'
   render(false)
   window.scrollTo(0,0)
 }
@@ -328,6 +336,7 @@ document.addEventListener('click',event=>{
 window.addEventListener('storage',event=>{
   if (event.key!==storageKey && event.key!==null) return
   state=restore(event.newValue)
+  if(page==='scenes') return
   if (dialog.open) dialog.close()
   render(false)
 })
