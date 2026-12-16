@@ -3,6 +3,7 @@ import {buffer, text} from 'node:stream/consumers'
 import {createCanvas, loadImage} from '@napi-rs/canvas'
 import {byId, lineup} from '../src/game.js'
 import {story} from '../src/film/story.js'
+import {reviewKey} from '../src/film/reviews.js'
 
 const button = (page, name) => page.getByRole('button', {name, exact:true})
 const radio = (page, name) => page.getByRole('radio', {name, exact:true})
@@ -123,6 +124,43 @@ test('a failed image cannot be approved or saved until the retry succeeds', asyn
 
 test.describe('mobile scene review', () => {
   test.use({isMobile:true, hasTouch:true, viewport:{width:360, height:780}})
+
+  test('long filmstrips reveal the selected key frame or in-between on navigation', async ({page}) => {
+    await page.addInitScript(key => {
+      localStorage.setItem(key, JSON.stringify({
+        'retouch-3:5': {status:'ready', note:'Check the appeal', signature:'old photo'},
+      }))
+    }, reviewKey)
+    await page.goto('/#scenes/retouch-3/15')
+    const strip = page.getByRole('group', {name:'Shots in this play'})
+    const current = strip.locator('[aria-current="step"]')
+    const fullyVisible = () => current.evaluate(shot => {
+      const frame = shot.getBoundingClientRect()
+      const viewport = shot.parentElement.getBoundingClientRect()
+      return frame.left >= viewport.left && frame.right <= viewport.right
+    })
+    await expect(strip.getByRole('button')).toHaveCount(16)
+    await expect(current).toHaveAccessibleName('Shot 15, In-between 2 of 2, Pending')
+    await expect(page.getByText('In-between 2 of 2', {exact:true})).toBeVisible()
+    await expect(page.getByText('0/492 shots ready', {exact:true})).toBeVisible()
+    await expect(notes(page)).toHaveValue('')
+    expect(await fullyVisible()).toBe(true)
+
+    await button(page, 'Next shot').tap()
+    await expect(page.getByText('Shot 16 of 16', {exact:true})).toBeVisible()
+    await expect(current).toHaveAccessibleName('Shot 16, Key frame 6, Pending')
+    await expect(notes(page)).toHaveValue('Check the appeal')
+    expect(await fullyVisible()).toBe(true)
+    await radio(page, 'Needs work').check()
+    await choose(page).selectOption('first-1')
+    await expect(current).toHaveAccessibleName('Shot 1, Key frame 1, Pending')
+    expect(await fullyVisible()).toBe(true)
+    await button(page, 'Needs work (1)').tap()
+    await expect(page).toHaveURL(/#scenes\/retouch-3\/16$/)
+    await expect(current).toHaveAccessibleName('Shot 16, Key frame 6, Needs work')
+    expect(await fullyVisible()).toBe(true)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  })
 
   test('a direct shot link works without storage or horizontal scrolling', async ({page}) => {
     await page.addInitScript(() => {

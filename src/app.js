@@ -302,7 +302,11 @@ document.addEventListener('click',event=>{
       render(false)
       main.querySelector('.response h2').focus({preventScroll:true})
       const top=main.querySelector('.replay').getBoundingClientRect().top
-      if(top<0) window.scrollBy(0,top-8)
+      // Bring the next action into reach on phones without scrolling the
+      // replay off screen, even after a long question or hint.
+      const bottom=main.querySelector('[data-do=next]').getBoundingClientRect().bottom
+      const shift=matchMedia('(max-width: 680px)').matches ? Math.max(0,bottom+12-innerHeight) : 0
+      if(top<0 || shift>0) window.scrollBy(0,Math.min(top-8,shift))
       break
     }
     case 'skip':

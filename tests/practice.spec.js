@@ -181,6 +181,17 @@ test('a teaching clip downloads as a standalone SVG with the ruling', async ({ p
 test.describe('small touch screen', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 360, height: 780 } })
 
+  test('on a phone the answer keeps the replay and the next action together', async ({page}) => {
+    await page.setViewportSize({width:390, height:844})
+    await page.goto('/')
+    await button(call(page), 'Out').tap()
+    await expect(page.locator('.filmfield[data-shot]')).toBeInViewport({ratio:1})
+    await expect(button(call(page), 'Next play')).toBeInViewport({ratio:1})
+    await button(call(page), 'Next play').tap()
+    await expect(page.locator('.filmfield[data-shot]')).toBeInViewport({ratio:1})
+    await expect(call(page).locator('fieldset')).toBeVisible()
+  })
+
   test('reduced motion holds the decisive frame and allows manual replay', async ({ page }) => {
     await page.emulateMedia({ reducedMotion:'reduce' })
     await page.addInitScript(()=>localStorage.setItem('safe.practice.v1',JSON.stringify({diagram:true})))

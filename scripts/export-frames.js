@@ -11,6 +11,10 @@ import {paint} from '../src/film/render.js'
 
 const output = 'test-results/frames'
 const width = 768, height = 512, durationSeconds = 6
+// Reuse one surface and finish each encode before painting the next image.
+// At 984 frames, a canvas per frame can overwhelm the native PNG encoder.
+const canvas = createCanvas(width, height)
+const ctx = canvas.getContext('2d')
 const sheets = new Map()
 
 function timeline(id) {
@@ -29,21 +33,21 @@ function timeline(id) {
 async function exportPlay(id, sequence) {
   const {title, setup, cue} = byId.get(id)
   await mkdir(join(output, id), {recursive: true})
-  // Limit concurrent PNG encoding to one play at a time.
-  const shots = await Promise.all(sequence.map(async ({shot, metadata}) => {
+  const shots = []
+  for (const {shot, metadata} of sequence) {
     if (!sheets.has(shot.sheet)) {
       const file = new URL(`../src/film/${shot.sheet}.webp`, import.meta.url)
-      sheets.set(shot.sheet, readFile(file).then(data => loadImage(data)))
+      if (sheets.size >= 8) sheets.delete(sheets.keys().next().value)
+      sheets.set(shot.sheet, await loadImage(await readFile(file)))
     }
-    const image = await sheets.get(shot.sheet)
-    async function frame(local, filename) {
-      const canvas = createCanvas(width, height)
-      paint(canvas.getContext('2d'), image, shot, local, false, true)
-      await writeFile(join(output, filename), await canvas.encode('png'))
+    const image = sheets.get(shot.sheet)
+    for (const [local, filename] of [metadata.startFrame, metadata.endFrame].entries()) {
+      ctx.clearRect(0, 0, width, height)
+      paint(ctx, image, shot, local, false, true)
+      await writeFile(join(output, filename), canvas.toBuffer('image/png'))
     }
-    await Promise.all([frame(0, metadata.startFrame), frame(1, metadata.endFrame)])
-    return metadata
-  }))
+    shots.push(metadata)
+  }
   return {id, title, setup, cue, durationSeconds,
     firstFrame: shots[0].startFrame, lastFrame: shots.at(-1).endFrame, shots}
 }

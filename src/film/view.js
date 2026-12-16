@@ -20,7 +20,7 @@ export function loadSheet(sheet) {
     throw error
   })
   cache.set(sheet,decoding)
-  if(cache.size>5) cache.delete(cache.keys().next().value)
+  if(cache.size>8) cache.delete(cache.keys().next().value)
   return decoding
 }
 

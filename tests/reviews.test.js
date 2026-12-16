@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import {lineup, storageKey} from '../src/game.js'
-import {story} from '../src/film/story.js'
+import {originals, story} from '../src/film/story.js'
 import {photoVersions} from '../src/film/photo-versions.js'
 import {reviewKey, restoreReviews, getReview, updateReview, reviewSummary, reviewReport} from '../src/film/reviews.js'
 
@@ -21,6 +21,62 @@ test('reviews are per shot, separate from practice and survive storage round tri
   const total = story(id).length
   assert.deepEqual(reviewSummary(loaded, id), {total, ready:1, revise:1, pending:total-2})
   assert.deepEqual(getReview(loaded, 'first-2', 0), {status:'pending', note:''})
+})
+
+test('original review notes follow the key frames and never appear on inserts', () => {
+  const legacy = {}
+  for (const id of lineup) {
+    const sequence = originals(id)
+    sequence.forEach((shot, index) => {
+      const key = `${id}:${index}`
+      legacy[key] = {
+        status:'ready', note:key,
+        signature:JSON.stringify([id, index, photoVersions[shot.sheet], shot, sequence[index+1]?.at ?? 1]),
+      }
+    })
+  }
+  assert.equal(Object.keys(legacy).length, 200)
+  const reviews = restoreReviews(JSON.stringify(legacy))
+  const {plays, summary} = reviewReport(reviews)
+  assert.equal(summary.total, 492)
+  for (const {id, shots} of plays) {
+    const ending = originals(id).at(-1)
+    for (const [index, {note, status}] of shots.entries()) {
+      if (index % 3) {
+        assert.equal(note, '')
+        assert.equal(status, 'pending')
+      } else {
+        assert.equal(note, `${id}:${index/3}`)
+        const unchanged = index === shots.length - 1 && !ending.ball
+        assert.equal(status, unchanged ? 'ready' : 'pending', note)
+      }
+    }
+  }
+
+  // Updating the two inserts must leave the old second shot untouched.
+  updateReview(reviews, 'first-1', 1, {status:'ready', note:'Transfer'})
+  updateReview(reviews, 'first-1', 2, {status:'revise', note:'Hand'})
+  const loaded = restoreReviews(JSON.stringify(reviews))
+  assert.deepEqual(getReview(loaded, 'first-1', 1), {status:'ready', note:'Transfer'})
+  assert.deepEqual(getReview(loaded, 'first-1', 2), {status:'revise', note:'Hand'})
+  assert.deepEqual(getReview(loaded, 'first-1', 3), {status:'pending', note:'first-1:1'})
+})
+
+test('editing only the outgoing cut or ball track reopens the affected shot', () => {
+  for (const edit of [
+    signature => { signature[4] -= .01 },
+    signature => { signature[3].ball[0][1] += 6 },
+  ]) {
+    const reviews = {}
+    updateReview(reviews, 'first-1', 0, {status:'ready', note:'Watch the bounce'})
+    updateReview(reviews, 'first-1', 1, {status:'ready'})
+    const signature = JSON.parse(reviews['first-1:0'].signature)
+    edit(signature)
+    reviews['first-1:0'].signature = JSON.stringify(signature)
+    const loaded = restoreReviews(JSON.stringify(reviews))
+    assert.deepEqual(getReview(loaded, 'first-1', 0), {status:'pending', note:'Watch the bounce'})
+    assert.equal(getReview(loaded, 'first-1', 1).status, 'ready')
+  }
 })
 
 test('invalid storage, unknown shots and stale approvals cannot mark an edit ready', () => {

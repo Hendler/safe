@@ -8,6 +8,7 @@ import { reviewKey,restoreReviews,getReview,updateReview,reviewSummary,reviewRep
 
 const order=lineup.flatMap(id=>story(id).map((_,index)=>({id,index})))
 const statuses={pending:'Pending',revise:'Needs work',ready:'Ready'}
+const kind=({source,step})=>step?'In-between '+step+' of 2':'Key frame '+(source+1)
 const num=n=>String(n).padStart(2,'0')
 let reviews={},unsaved=false,resume
 
@@ -55,7 +56,7 @@ export function mountScenes(host,exportButton,currentId) {
       </section>
       <section class="call-card" aria-label="Review this shot">
         <div class="meta"><span class="shot-index"></span><span class="shot-time"></span></div>
-        <h2 aria-live="polite"></h2>
+        <div class="shot-heading" aria-live="polite"><h2></h2><span class="shot-kind"></span></div>
         <p class="setup"></p>
         <p class="shot-focus"></p>
         <fieldset class="views"><legend>Review status</legend>
@@ -81,7 +82,7 @@ export function mountScenes(host,exportButton,currentId) {
   }
   function refresh() {
     const counts=reviewSummary(reviews)
-    q('.scene-totals span').textContent=counts.ready+' / '+counts.total+' ready'
+    q('.scene-totals span').textContent=counts.ready+'/'+counts.total+' shots ready'
     for(const status of ['pending','revise']) {
       const button=action(status)
       button.disabled=counts[status]===0
@@ -93,7 +94,8 @@ export function mountScenes(host,exportButton,currentId) {
     for(const [i,button] of [...frames.children].entries()) {
       const {status}=getReview(reviews,id,i)
       button.dataset.status=status
-      button.setAttribute('aria-label',`Shot ${i+1}, ${statuses[status]}`)
+      button.title=`Shot ${i+1}, ${kind(shots[i])}, ${statuses[status]}`
+      button.setAttribute('aria-label',button.title)
       button.querySelector('b').textContent=status==='ready'?'✓':status==='revise'?'!':num(i+1)
     }
     showStorage()
@@ -121,6 +123,13 @@ export function mountScenes(host,exportButton,currentId) {
     action('start').setAttribute('aria-pressed',String(t===0))
     action('end').setAttribute('aria-pressed',String(t===1))
     if(photo) paint(ctx,photo,shots[index],t,false,true)
+  }
+  // Move just the filmstrip so selecting a shot leaves the page in place.
+  function revealShot() {
+    const strip=frames.getBoundingClientRect()
+    const shot=frames.children[index].getBoundingClientRect()
+    if(shot.left<strip.left+6) frames.scrollLeft+=shot.left-strip.left-6
+    else if(shot.right>strip.right-6) frames.scrollLeft+=shot.right-strip.right+6
   }
   function selectShot(position,scroll=false) {
     if(!order[position]) return
@@ -156,6 +165,7 @@ export function mountScenes(host,exportButton,currentId) {
     q('.shot-index').textContent='Shot '+(index+1)+' of '+shots.length
     q('.shot-time').textContent=metadata.startSeconds.toFixed(2)+' – '+metadata.endSeconds.toFixed(2)+'s'
     q('h2').textContent=shots[index].caption || play.title
+    q('.shot-kind').textContent=kind(shots[index])
     q('.setup').textContent=play.setup
     q('.shot-focus').textContent=play.cue
     action('prev').disabled=pos===0
@@ -170,6 +180,7 @@ export function mountScenes(host,exportButton,currentId) {
     loading.textContent='Loading shot…'
     draw()
     refresh()
+    revealShot()
     const ticket=++revision
     loadSheet(shots[index].sheet).then(image=>{
       if(ticket!==revision) return
@@ -208,6 +219,7 @@ export function mountScenes(host,exportButton,currentId) {
     }
   },options)
   select.onchange=()=>selectShot(order.findIndex(shot=>shot.id===select.value))
+  window.addEventListener('resize',revealShot,options)
   range.oninput=draw
   notes.oninput=()=>save({note:notes.value})
   host.addEventListener('change',event=>{

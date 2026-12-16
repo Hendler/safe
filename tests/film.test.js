@@ -106,7 +106,7 @@ test('throws at first freeze in the glove, short of it, or above the normal reac
 })
 
 test('the time plays reverse the home touch and third-out tag', () => {
-  const finish = id => story(id).slice(-2).map(({sheet, cell}) => [sheet, cell])
+  const finish = id => story(id).filter(shot=>shot.step===0).slice(-2).map(({sheet, cell}) => [sheet, cell])
   const home = ['bases', 2], tag = ['tag', 1]
   assert.deepEqual(finish('time-1'), [home, tag])
   assert.deepEqual(finish('time-2'), [tag, home])

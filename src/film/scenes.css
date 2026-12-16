@@ -18,8 +18,8 @@
 .scene-transport button{min-height:44px;padding-inline:5px;font-size:14px;gap:6px}
 .scene-transport [aria-pressed=true]{color:#ffdf76}
 .scene-transport output{font-size:14px;font-variant-numeric:tabular-nums;color:#ced9ec;padding-inline:12px;border-inline:1px solid #ffffff40}
-.frames{gap:10px;margin:14px 2px 3px}
-.frames button{flex:1;max-width:calc((100% - 20px)/3);position:relative;overflow:hidden;border-radius:9px;background:#253047;aspect-ratio:1.5}
+.frames{gap:10px;margin:8px -4px 0;padding:6px;overflow-x:auto;scroll-padding-inline:6px}
+.frames button{flex:1 0 clamp(76px,15%,110px);position:relative;overflow:hidden;border-radius:9px;background:#253047;aspect-ratio:1.5}
 .frames button[aria-current]{box-shadow:0 0 0 2px white,0 0 0 4px var(--red)}
 .frames b{position:absolute;left:5px;top:5px;background:var(--navy);color:white;border-radius:6px;font-size:12px;min-width:25px;padding:4px}
 .frames [data-status=ready] b{background:var(--teal)}
@@ -27,6 +27,8 @@
 .storyboard .call-card{padding:22px;align-self:start}
 .storyboard .meta{margin-bottom:12px;gap:9px}
 .storyboard .shot-time{color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:0}
+.shot-heading{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
+.shot-kind{font-size:13px;color:var(--muted);font-weight:600}
 .storyboard h2{font-size:25px}
 .storyboard .setup{margin:11px 0;font-size:15px;line-height:1.5}
 .shot-focus{border-left:3px solid var(--red);padding-left:10px;font-size:15px;font-weight:650;margin-bottom:18px}
@@ -67,8 +69,8 @@
   .scene-transport{gap:4px;padding:0 8px}
   .scene-transport button,.scene-transport output{font-size:12px;padding-inline:4px}
   .scene-transport .timeline{margin-inline:4px}
-  .frames{margin-top:10px;gap:7px}
-  .frames button{border-radius:6px}
+  .frames{margin-top:4px;gap:7px}
+  .frames button{flex-basis:clamp(66px,21%,96px);border-radius:6px}
   .frames b{left:2px;top:2px;padding:2px;font-size:10px;min-width:17px;border-radius:4px}
   .storyboard .meta{margin:0 0 7px;min-height:0}
   .storyboard h2{font-size:21px}

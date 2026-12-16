@@ -5,6 +5,8 @@ import {photoVersions} from './photo-versions.js'
 export const reviewKey = 'safe.film.reviews.v1'
 const statuses = ['pending', 'revise', 'ready']
 const durationSeconds = 6
+// Bump when the baseball's appearance changes independently of its track.
+const ballRendererVersion = 2
 const seconds = at => Math.round(at * durationSeconds * 1000) / 1000
 
 // Both sides of a cut have the same time but refer to distinct PNGs.
@@ -20,15 +22,22 @@ export function shotMetadata(id, index, sequence = story(id)) {
   }
 }
 
-// Include the outgoing cut in the signature. Retiming the next shot also
-// changes the duration of this one. Only the affected shots need review.
+// The original shots keep their v1 storage keys even as their positions in
+// the exported sequence change. Each insert belongs to the preceding shot.
 const catalog = new Map(lineup.map(id => {
   const sequence = story(id)
-  return [id, sequence.map((shot, index) => ({
-    key: `${id}:${index}`,
-    signature: JSON.stringify([id, index, photoVersions[shot.sheet], shot, sequence[index + 1]?.at ?? 1]),
-    metadata: shotMetadata(id, index, sequence),
-  }))]
+  return [id, sequence.map(({source, step, ...shot}, index) => {
+    const slot = step ? `${source}:${step}` : source
+    // Include the outgoing cut. A changed photo, ball track or duration
+    // needs a fresh decision, while the note still belongs to this slot.
+    const signature = [id, slot, photoVersions[shot.sheet], shot, sequence[index + 1]?.at ?? 1]
+    if (shot.ball) signature.push(ballRendererVersion)
+    return {
+      key: `${id}:${slot}`,
+      signature: JSON.stringify(signature),
+      metadata: shotMetadata(id, index, sequence),
+    }
+  })]
 }))
 
 function lookup(id, index) {

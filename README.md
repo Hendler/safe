@@ -33,9 +33,15 @@ The question bank in `src/plays.js` groups the original plays with the three `*-
 
 Each of the 54 plays opens with a six-second sequence of AI-generated baseball stills. The players change pose at cuts. Canvas draws the baseball along timed paths, moves the camera and adds review highlights after an answer. Scenarios reuse views of the same action. Compare the score, contact order and ball position across variations. No game footage, video generation service or account is required.
 
-The course uses 200 shots drawn from 18 WebP sheets. The web player fetches the sheets needed for the current play. The standalone file embeds all of them. A photo load failure switches to 3D or a diagram.
+Each of the 146 transitions between the original 200 shots now has two intermediate poses. The resulting 492 shots draw on 207 distinct stills from 53 WebP sheets. The web player fetches the sheets needed for the current play. The standalone file embeds all of them. A photo load failure switches to 3D or a diagram.
 
-### Review before generating video
+### Ball size and motion
+
+The photo player renders the ball separately. Its modeled 37 mm radius corresponds to a [regulation baseball](https://static.wbsc.org/uploads/federations/279/documents/82e59137-638c-0f0f-73d7-bd0870f25534.pdf#page=13). The ball has shaded leather, a continuous seam, 108 stitch pairs and a contact shadow near the dirt. The seam rotation follows distance traveled, so scrubbing and pausing give the same result as playback.
+
+In `src/film/motion.js`, image position and apparent radius at release and contact define a flight through a virtual camera. The 3D solver uses gravity, drag and [spin-dependent lift](https://baseball.physics.illinois.edu/trackman/spinaxis.pdf#page=1). A separate teaching clock stretches each play to six seconds. Rolls, hand transfers and uncalibrated views use timed image coordinates. The photographs are generated and the camera, flight durations and contact locations are estimated. Expect some changes in pose or framing across cuts.
+
+### Review the stills
 
 Open **Scenes** to start with the current practice play, or go directly to a shot using a fragment like `#scenes/first-1/3`. Pick a play or a thumbnail. **Start** and **End** show the clean images on either side of the selected shot. Drag the slider to check the ball path, or use **Save PNG** for the displayed frame. **Next shot** continues through the whole course.
 
@@ -51,11 +57,11 @@ npm run export:frames
 npm run export:frames -- first-1 first-2 first-3
 ```
 
-Open `test-results/frames/index.html` to review the shots side by side. Each pair links to full 768 × 512 PNGs with the ball in place. The export removes score graphics, captions, strike zones and review marks. Each run replaces the gallery and manifest for the selected plays. Copy anything you want to keep before running Playwright, which clears its results directory.
+Open `test-results/frames/index.html` to review the shots side by side. Each pair links to full 768 × 512 PNGs with the ball in place. A full export writes 984 PNGs. The export removes score graphics, captions, strike zones and review marks. Each run replaces the gallery and manifest for the selected plays. Copy anything you want to keep before running Playwright, which clears its results directory.
 
-`test-results/frames/manifest.json` records each play ID, situation, cue, first and last frame paths and an ordered shot list. Each shot has a start time, end time and both frame paths. Use the exit and entry frames around a pose change as references for future image-to-video work. Keep separate camera views as cuts, especially between home and second on a time play. Check any generated movement against the original contact order before teaching with it. This command runs locally and sends nothing to an external service.
+`test-results/frames/manifest.json` records each play ID, situation, cue, first and last frame paths and an ordered shot list. Each shot has a start time, end time and both frame paths. Use the exit and entry frames to inspect the contact order across cuts, especially between home and second on a time play. This command runs locally and sends nothing to an external service.
 
-`src/film/story.js` selects the sequence for a play. The `at` value places the shot on the normalized six-second clock. The `cell` index counts from zero across each row of a photo sheet. A ball key is `[shotTime, x, y, radius]` in the 768 × 512 frame. A review ring is `[x, y, radius, shotTime]`. The player and the exporter share the drawing code in `src/film/render.js`.
+`src/film/story.js` selects the sequence for a play. The `at` value places the shot on the normalized six-second clock. The `cell` index counts from zero across each row of a photo sheet. A ball key is `[shotTime, x, y, radius]` in the 768 × 512 frame. A review ring is `[x, y, radius, shotTime]`. The player and the exporter share the drawing code in `src/film/render.js`. The `mid-*.js` modules supply two intermediate shots per cut. Unless a shot specifies a new track for a different angle, `timeline.js` keeps its ball, zoom and highlights on the original shot clock.
 
 ## 3D plays
 
@@ -93,4 +99,4 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The workflow builds and tests PRs. Pushes to main, including merges, deploy the verified dist directory to GitHub Pages. Select **GitHub Actions** as the [Pages publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site). Only the deployment job has Pages write permission.
+The workflow builds and tests PRs. Pushes to main, including merges, deploy the verified dist directory to GitHub Pages. Select **GitHub Actions** as the [Pages publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site). Only the deployment job has Pages write permission. After deployment, a mobile Chrome check visits the public URL, verifies the revision and exercises an answer, replay and scene preview.
