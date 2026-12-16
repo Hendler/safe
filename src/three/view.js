@@ -54,8 +54,11 @@ export function mount3D(host,id,onFallback) {
     if(device===undefined) device=createDevice()
     if(!device || device.failed || device.context.isContextLost()) return null
     const {renderer,canvas,textures,context}=device
+    // Upload the next scene before dropping the previous material references.
+    // Shared shaders can then stay compiled across successive questions.
+    let previous
     if(current?.id!==id) {
-      current?.dispose()
+      previous=current
       current=world(id,textures)
     }
     host.replaceChildren(canvas)
@@ -81,6 +84,7 @@ export function mount3D(host,id,onFallback) {
         label.hidden=!caption
         if(label.textContent!==caption) label.textContent=caption
         renderer.render(current.root,current.camera)
+        if(previous) {previous.dispose();previous=null}
       } catch(error) {
         console.error('3D replay failed',error)
         onFallback()
@@ -92,6 +96,7 @@ export function mount3D(host,id,onFallback) {
     redraw=()=>draw(last,explained)
     return {draw,stop(){
       disposed=true
+      previous?.dispose()
       observer.disconnect()
       redraw=null
     }}

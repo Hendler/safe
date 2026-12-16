@@ -62,13 +62,13 @@ export function mountReplay(host,play,state,explained,save) {
   const timeline=get('.timeline'), clock=get('.clock'), speed=get('.speed select'), cue=get('.cue')
   const events=new AbortController()
   const options={signal:events.signal}
-  let running=false,frame=0,elapsed=0,last=0,expanded=false
+  let running=false,frame=0,elapsed=startAuto?0:duration,last=0,expanded=false
   let gfx,field,action
   function fallback() {
     gfx?.stop()
     gfx=null
     host.classList.remove('three-d')
-    picture.innerHTML=drawing(id,0)
+    picture.innerHTML=drawing(id,playTime(id,elapsed/duration))
     field=get('.field')
     action=get('.action')
     draw(elapsed)
@@ -156,7 +156,7 @@ export function mountReplay(host,play,state,explained,save) {
   if(!state.diagram) gfx=mount3D(picture,id,fallback)
   host.classList.toggle('three-d',!!gfx)
   if(!gfx) fallback()
-  draw(startAuto?0:duration)
+  else draw(elapsed)
   setRunning(startAuto)
   return ()=>{
     gfx?.stop()

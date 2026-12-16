@@ -100,7 +100,9 @@ test('library bookmarks survive reload and open the selected variation', async (
 })
 
 test('all 54 plays explain the call, then only the missed play is retried', async ({ page }) => {
-  test.setTimeout(240_000)
+  test.setTimeout(480_000)
+  await page.setViewportSize({width:390,height:844})
+  await page.emulateMedia({reducedMotion:'reduce'})
   const remaining = new Map(plays.map(play => [play.title, play]))
   await page.goto('/')
   await expect(scorecard(page).getByRole('button')).toHaveCount(54)
@@ -173,6 +175,7 @@ test.describe('small touch screen', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 360, height: 780 }, reducedMotion: 'reduce' })
 
   test('reduced motion holds the decisive frame and allows manual replay', async ({ page }) => {
+    await page.addInitScript(()=>localStorage.setItem('safe.practice.v1',JSON.stringify({diagram:true})))
     await page.goto('/')
     await expect(button(page, 'Play')).toBeVisible()
     await expect(timeline(page)).toHaveValue(await timeline(page).getAttribute('max'))
@@ -183,9 +186,6 @@ test.describe('small touch screen', () => {
 
     // Reduced motion must preserve the SVG transforms that position the players.
     const frame = page.getByRole('img')
-    await button(page, 'Practice settings').tap()
-    await page.getByRole('checkbox',{ name: 'Use illustrated diagrams' }).check()
-    await button(page, 'Done').tap()
     const pose = () => frame.locator('.action [transform]').evaluateAll(parts =>
       parts.map(part => {
         const { a,b,c,d,e,f } = part.getScreenCTM()

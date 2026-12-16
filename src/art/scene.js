@@ -23,9 +23,9 @@ export function situation(id) {
 
 // Keep the ruling in sync across live replays and standalone lessons.
 const cueTimes={
-  first:.69, home:.78, 'home-1':.64, tag:.61, 'tag-2':.68, 'tag-3':.72,
+  first:.69, home:.78, 'home-1':.64, tag:.61, 'tag-2':.82, 'tag-3':.83,
   'catch-2':.68, 'catch-3':.86, retouch:.84, force:.8, time:.82,
-  plate:.83, box:.46, appeal:.82, tip:.76, drop:.82, interference:.74,
+  zone:.72, third:.71, hit:.67, plate:.85, box:.46, appeal:.82, tip:.76, drop:.92, 'drop-2':.83, interference:.77,
 }
 export const cueTime=id=>cueTimes[id]??cueTimes[id.split('-')[0]]??.58
 

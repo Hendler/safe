@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { park, baseball, baseballBat } from './park.js'
+import { grounding } from './dirt.js'
 import { athlete } from './athlete.js'
 import { sidelines } from './sidelines.js'
 import { pitches } from './pitches.js'
@@ -11,6 +12,9 @@ import { overhead } from './overhead.js'
 export function world(id,textures={}) {
   const root=new T.Scene(), camera=new T.PerspectiveCamera(22,1.5,.05,130)
   const {wide,behind}=park(root,id,textures)
+  // Avoid spending the depth buffer on the empty space in front of
+  // elevated cameras. The closest field detail is metres away.
+  if (wide) camera.near=.55
   const sky=behind?textures.backstop:textures.field
   root.background=sky??new T.Color(0xc5dcef)
   const sun=new T.DirectionalLight(0xffedd5,3.05)
@@ -52,6 +56,7 @@ export function world(id,textures={}) {
   function player(...args) {
     const actor=athlete(...args)
     actor.root.traverse(m=>{if(m.isMesh) m.castShadow=m.receiveShadow=true})
+    if (!wide) grounding(actor)
     root.add(actor.root)
     return actor
   }
@@ -112,6 +117,7 @@ export function world(id,textures={}) {
   function dispose(){
     const resources=new Set()
     root.traverse(node=>{
+      if(node.isInstancedMesh) resources.add(node)
       if(node.geometry) resources.add(node.geometry)
       if(node.material) {
         for(const m of [node.material].flat()){

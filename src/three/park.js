@@ -87,11 +87,22 @@ function chalk(root,x,z,u,v,width=.052) {
   m.material.transparent=true
 }
 
-function diamond(root) {
+function diamond(root,turf) {
   const d=diagonal
   for (const [x,,z] of bases.slice(1)) bag(root,x,z,Math.PI/4)
   plate(root,0,-.216,Math.PI)
-  for(const side of [-1,1]) chalk(root,0,0,side*29,-29,.085)
+  for(const side of [-1,1]) {
+    chalk(root,0,0,side*29,-29,.085)
+    const x=.305*side, u=1.219*side
+    chalk(root,x,-1.238,x,.59,.04)
+    chalk(root,u,-1.238,u,.59,.04)
+    chalk(root,x,-1.238,u,-1.238,.04)
+    chalk(root,x,.59,u,.59,.04)
+  }
+  // The running lane covers the final half of the line to first.
+  const lane=.9144/Math.SQRT2
+  chalk(root,d/2+lane,-d/2+lane,d+lane,-d+lane,.05)
+  chalk(root,d/2+lane,-d/2+lane,d/2,-d/2,.05)
   solid(root,new T.BoxGeometry(.47,.01,.12),0xfdf4db,0,.01,-14.02)
   // Full-size turf surrounding the cutouts. The infield island is separate
   // so all four paths and the mound retain their dirt surface.
@@ -112,6 +123,15 @@ function diamond(root) {
   island.holes.push(mound)
   for (const shape of [lawn,island]) {
     const grass=solid(root,new T.ShapeGeometry(shape,64),0x709448,0,.001)
+    if(turf) {
+      // ShapeGeometry stores planar UVs in metres, whereas the close-up
+      // turf already repeats across its 22-metre plane.
+      const uv=grass.geometry.getAttribute('uv')
+      for(let i=0;i<uv.count;i++) uv.setXY(i,uv.getX(i)/22,uv.getY(i)/22)
+      grass.material.map=turf
+    }
+    grass.material.polygonOffset=true
+    grass.material.polygonOffsetUnits=1
     grass.castShadow=false
     grass.rotation.x=-Math.PI/2
   }
@@ -128,6 +148,10 @@ export function park(root,id,textures={}) {
   const floor=solid(root,new T.PlaneGeometry(size,size,1,wide?1:64),grass?0x88ae4c:0xe5d6c3,0,0,distance)
   floor.rotation.x=-Math.PI/2
   floor.castShadow=false
+  // Keep the ground below separately drawn chalk and grass at stadium scale.
+  floor.material.polygonOffset=true
+  floor.material.polygonOffsetFactor=1
+  floor.material.polygonOffsetUnits=3
   if(textures.clay) {
     floor.material.map=grass?textures.turf:wide?textures.infield:textures.clay
     if (!wide) {
@@ -135,7 +159,7 @@ export function park(root,id,textures={}) {
       floor.material.bumpScale=.008
     }
   }
-  if(!wide) {
+  if(!wide && !['plate','box','appeal'].includes(family)) {
     // Fade only the far strip of terrain into the matching outfield plate.
     const geometry=floor.geometry
     const colors=[]
@@ -148,7 +172,7 @@ export function park(root,id,textures={}) {
     floor.material.transparent=true
     floor.renderOrder=-5
   }
-  if (wide) diamond(root)
+  if (wide) diamond(root,textures.turf)
   else if (['first','tag'].includes(family)) {
     bag(root)
     if(family==='first') chalk(root,-5,.165,4,.165)

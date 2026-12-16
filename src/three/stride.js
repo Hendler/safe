@@ -6,7 +6,7 @@ const wrap=x=>x-Math.floor(x)
 // Heel recovers to the back of the thigh, then the knee drives forward.
 // Hermite slopes are measured in meters (or radians) per cycle.
 const swing=[
-  [.272,-.27,.18,1.08,-2.46,.2,3],
+  [.272,-.266, .192,1.08,-2.46,0,0],
   [.43,-.57,.49,1.55,-.30,1.54,-.4],
   [.56,-.43,.603,1.19,2.67,-.12,-4.2],
   [.72,.056,.424,.41,3.4,-1.42,-4.3],

@@ -14,13 +14,22 @@ const forward=(a,d)=>[d*Math.sin(a),0,d*Math.cos(a)]
 
 // Anchor each footfall to the ground. Fit a whole number of strides between
 // bags so a runner pushes off one pad and lands squarely on the next.
-function traverse(runner,start,end,t,raised=true,depart=true) {
+function traverse(runner,start,end,t,{raised=true,depart=true,plant=false}={}) {
   const dx=end[0]-start[0], dz=end[2]-start[2]
   const distance=Math.hypot(dx,dz), angle=-Math.atan2(dz,dx)
   const cycle=2.46, steps=Math.max(1,Math.round(distance/cycle))
   const traveled=clamp(t)*distance
   const x=(clamp(t)-1)*steps*cycle
   const p=stride(x,raised)
+  if(plant) {
+    // Brake with the rear leg while the front cleat remains on its mark.
+    const brake=smooth(x,-.84,0)
+    p.feet[1]=lerp(p.feet[1],[-.47,.08,-.14],brake)
+    p.pitch[1]=mix(p.pitch[1],0,brake)
+    p.hands[0]=lerp(p.hands[0],[-.145,.949,.211],brake)
+    p.hands[1]=lerp(p.hands[1],[-.133,1.04,-.19],brake)
+    p.lean=mix(p.lean,.13,brake)
+  }
   if(depart) {
     const offset=baseHeight*(1-smooth(traveled,.57,1))
     p.feet[0][1]+=offset
@@ -99,11 +108,11 @@ function fair(ctx,v) {
     const ground=mark(point,0)
     const zoom=smooth(t,.1,.71)
     const focus=mark(lerp(ground,first,over?.2:.08),.09)
-    const distance=over?mix(3.78,2.77,zoom):mix(4.74,1.91,zoom)
+    const distance=over?mix(3.78,2.77,zoom):mix(4.74,2.10,zoom)
     ctx.view(add(focus,[distance*.46,distance*.769,distance*.46]),focus,over?43:39)
     const foot=at(bag-.45,-1.21,0)
     receive(defender,foot,1.30,add(foot,[.24,.56,.29]),{crouch:.49,bag:false,nod:.46,roll:2})
-    traverse(runner,add(home,[.55,0,.55]),add(first,[.55,0,.55]),.383+.35*t,false,false)
+    traverse(runner,add(home,[.55,0,.55]),add(first,[.55,0,.55]),.383+.35*t,{raised:false,depart:false})
     ctx.ball.position.fromArray(point)
     ctx.ball.rotation.set(t*-31,0,-t*31)
     trail(ctx,path,t,explained?.39:.102,.014,explained)
@@ -137,9 +146,9 @@ function pop(ctx,v) {
     receive(pitcher,[.53,0,-14.18],-1.71,[.26,.91,-14.43],{bag:false,nod:-.65})
     for(let i=0;i<count;i++) {
       const start=bases[i+1], next=bases[(i+2)%4]
-      traverse(runners[i],start,next,smooth(t,0,.32)*.073,false)
+      traverse(runners[i],start,next,smooth(t,0,.32)*.073,{raised:false})
     }
-    traverse(batter,home,first,.66*t,false,false)
+    traverse(batter,home,first,.66*t,{raised:false,depart:false})
     const point=path(t)
     broadcast(ctx,point)
     trail(ctx,path,t,.12,.047,explained)
@@ -147,7 +156,6 @@ function pop(ctx,v) {
       ctx.ring(mark(first,.53),1.1)
       ctx.ring(mark(second,.53),1.1)
       if(count===3) ctx.ring(mark(third,.53),1.1)
-      ctx.caption(['','First and second occupied','Second is empty','Already two outs'][v])
     }
   }
 }
@@ -183,9 +191,9 @@ function appeal(ctx,v) {
       bag:false,other:lerp(add(ready,[-.07,-.12,0]),overhead,arm),nod:-.46*(1-arm)
     })
     receive(receiver,add(third,[.107,0,-.068]),-2.84,atThird)
-    if(back&&t>turn) traverse(runner,pivot,third,smooth(t,turn,returned),true,false)
-    else if(back) traverse(runner,third,pivot,smooth(t,leave,turn),false)
-    else traverse(runner,third,home,ramp(t,leave,1.11),false)
+    if(back&&t>turn) traverse(runner,pivot,third,smooth(t,turn,returned),{depart:false,plant:true})
+    else if(back) traverse(runner,third,pivot,smooth(t,leave,turn),{raised:false,plant:true})
+    else traverse(runner,third,home,ramp(t,leave,1.11),{raised:false})
     broadcast(ctx,path(t))
     trail(ctx,path,t,.07,.032,explained)
     if(t>=arrival) ctx.caption('Appeal at third')
@@ -218,7 +226,7 @@ function race(ctx,family,v) {
   const cover=defense(ctx,4)
   const field=add(first,[-1.27,.22,.22])
   const thrown=steal?[-.08,1.49,.393]:pivot?add(first,[.055,1.47,-.395]):add(field,[.355,1.23,-.56])
-  const pocket=add(second,steal?[.34,1.13,.78]:[-.09,1.12,.44])
+  const pocket=add(second,steal?[.34,1.13,.78]:[-.567,1.14,.11])
   const tag=add(second,[.676,.85,.648])
   const stop=add(second,[.579,0,.579])
   const toward=lerp([0,.037,-.27],field,.822)
@@ -249,7 +257,7 @@ function race(ctx,family,v) {
     const step=pivot?smooth(t,pickup,.462):0
     const foot=steal?[-.31,0,.79]:lerp(add(field,[.37,-.22,-.29]),first,step)
     const glove=lerp(hand,add(foot,steal?[.08,.99,-.24]:[-.21,.99,-.29]),transfer)
-    const free=lerp(add(hand,[-.035,.08,.01]),hand,transfer)
+    const free=lerp(add(hand,[-.044,.179,-.067]),hand,transfer)
     receive(infielder,foot,yaw,glove,{bag:pivot&&step===1,crouch:steal?.68*(1-raised):1-raised,
       other:free,roll:steal?0:2.72*(1-raised)})
   }
@@ -257,21 +265,21 @@ function race(ctx,family,v) {
     // Look across the line of travel. This keeps the plate and second on
     // screen together on both steals, and avoids hiding the tagger behind
     // the runner as the camera tightens on the finish.
-    const zoom=scoring?smooth(t,homeFirst?.70:.953,homeFirst?1:1.18):smooth(t,release+.02,out+.166)
+    const zoom=scoring?(homeFirst?smooth(t,.70,1):0):smooth(t,release+.02,out+.166)
     const setup=smooth(t,0,.34)
     const openTarget=scoring?[-2,.5,-13.25]:lerp([-1,.5,-12.7],[6.35,.46,-19.35],setup)
     const openArm=scoring?[-34,24,3]:lerp([-21,34,16],[-14,18,14],setup)
     const split=family==='force'&&v===1
-    const focus=lerp(openTarget,split?[2.3,.64,-23.5]:[.46,.68,-25.42],zoom)
-    const arm=lerp(openArm,split?[-5.3,5,5.3]:[-2.38,1.77,2.38],zoom)
+    const focus=lerp(openTarget,split?[2.2,.64,-23.6]:[.46,.68,-25.42],zoom)
+    const arm=lerp(openArm,split?[-5.8,5.2,5.8]:[-2.38,1.77,2.38],zoom)
     ctx.view(add(focus,arm),focus,scoring?38:35)
     thrower(t)
     const tackle=steal?smooth(t,receiveAt,out):0
-    receive(cover,steal?add(second,[.332,0,.332]):add(second,[-.064,0,-.064]),steal?.23:.62,
+    receive(cover,steal?add(second,[.332,0,.332]):add(second,[-.064,0,-.064]),steal?.23:-.79,
       lerp(pocket,tag,tackle),{bag:!steal,crouch:tackle*.48,roll:1.35*tackle})
-    traverse(runner,first,steal?stop:add(second,[.087,0,.087]),ramp(t,.01,steal?out:arrival),!steal)
-    if(batter) traverse(batter,home,first,ramp(t,.045,pivot?1.39:1.19),true,false)
-    if(lead) traverse(lead,third,home,ramp(t,homeFirst?.01:.236,plate),false)
+    traverse(runner,first,steal?stop:add(second,[.087,0,.087]),ramp(t,.01,steal?out:arrival),{raised:!steal,plant:true})
+    if(batter) traverse(batter,home,first,ramp(t,.045,pivot?1.39:1.19),{depart:false})
+    if(lead) traverse(lead,third,home,ramp(t,homeFirst?.01:.236,plate),{raised:false,plant:true})
     const point=path(t)
     ctx.ball.position.fromArray(point)
     if(zoom<.92) ctx.ring(point,mix(.25,.072,zoom))

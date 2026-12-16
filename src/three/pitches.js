@@ -211,7 +211,7 @@ function trajectory(kind,n) {
     const escape=n===2?[-.415,.037,.205]:[-.443,.286,.312]
     const land=landing(origin,escape[1])
     after=t=>{
-      if(n===3) return flight(target,[.348,2.107,.046],.452*phase(t,contact,.922))
+      if(n===3) return flight(target,[.348,2.107,.152],.452*phase(t,contact,.922))
       if(n===2 && t<=.823) return lerp(target,transfer,smooth(t,.698,.823))
       return flight(origin,escape,land*phase(t,n===2?.823:contact,.99))
     }
@@ -221,11 +221,20 @@ function trajectory(kind,n) {
     after=t=>n===1?pitch(.105*phase(t,contact,.92)):flight(target,velocity,.24*phase(t,contact,.934))
   }
   const lead={zone:.112,third:.073,tip:.082,interference:.048,hit:.076,drop:.159}[kind]
-  const position=t=>t>=contact ? after(t) : pitch(lead*(t/contact-1))
+  // The pocket gives with a hard pitch. When the ball stays in the
+  // glove both recoil together. A spill follows its own free flight.
+  const held=kind==='third'||(kind==='tip'&&n===1)
+  const absorb=t=>add(pocket,[-.017,.018,-.082],smooth(t,receive,receive+.127))
+  const position=t=>{
+    if(t<contact) return pitch(lead*(t/contact-1))
+    if(held && t>=receive) return absorb(t)
+    return after(t)
+  }
   function mitt(t) {
     const arrival=kind==='zone'?.66:blocked?.53:receive
     const u=smooth(t,blocked?.31:.078,arrival)
     const center=lerp(starts,pocket,u)
+    if(t>receive && (held||(kind==='tip'&&n===2)||(kind==='drop'&&n===1))) return absorb(t)
     if(blocked) return add(center,[-.034,-.128,-.258],smooth(t,.53,.616))
     if(kind==='drop'&&n===2) return add(center,[.127,-.102,-.038],smooth(t,.736,.89))
     if(kind==='drop'&&n===3) return lerp(center,position(.922),smooth(t,.57,.922))
@@ -260,7 +269,9 @@ function receiver(kind,n,t,path) {
   const lean=.52+.277*lowBall+.119*reach
   const hip=[x*.48-.027,.429-.139*lowBall,-1.248+.091*lowBall+.175*reach]
   const roll=.032+2.67*lowBall-.55*x
-  const left=[x+.12*Math.sin(roll),y-.12*Math.cos(roll),z]
+  const tilt=kind==='drop'&&n===3?-1.19*smooth(t,.62,.855):0
+  const offset=.12*Math.cos(roll)
+  const left=[x+.12*Math.sin(roll),y-offset*Math.cos(tilt),z-offset*Math.sin(tilt)]
   const right=[hip[0]-.226,hip[1]+.068,hip[2]+.052]
   const pose={
     hip,lean,yaw:0,twist:0,
@@ -268,7 +279,7 @@ function receiver(kind,n,t,path) {
     footYaw:[-.88,.85],pitch:[.156,.153],
     knees:[[-.604,.39,-.581],[.64,.39,-.568]],
     elbows:[[-.44,.535,-1.262],[.406,.454,-1.03]],
-    hands:[right,left],mitt,mittRotation:[0,0,roll],
+    hands:[right,left],mitt,mittRotation:[tilt,0,roll],
   }
   if(kind==='drop' && n===2) {
     const reachIn=smooth(t,.565,.7)
@@ -327,8 +338,8 @@ function explain(ctx,kind,n,t,path) {
     ctx.line([[front,target[1],front],[target[0]-radius,target[1],front]],amber,.008)
   }
   if(kind==='tip'||kind==='drop') {
-    const track=Array.from({length:13},(_,i)=>position(mix(contact,t,i/12)))
-    ctx.line(track,amber,.008)
+    const trace=Array.from({length:13},(_,i)=>position(mix(contact,t,i/12)))
+    ctx.line(trace,amber,.008)
     if(kind==='drop'&&n===2&&t>.748) ctx.ring(target,.106)
     if(kind==='tip'&&n!==3&&t>.624) ctx.ring(target,.069)
   }

@@ -29,7 +29,18 @@ Pick a variation from the play library. Use the scrubber, expanded view and quar
 
 The question bank in `src/plays.js` groups the original plays with the three `*-lessons.js` modules. Keep IDs stable because saved responses refer to them. Browsers with a complete original session resume at the first new round. Individual topic sessions keep their place.
 
-The four illustrated views in `src/art/` cover the sideline, diamond, pitches, and overhead plate details. Each provides a static SVG backdrop and a function of play ID, normalized time and explanation mode. The sideline uses the shared player parts in `players.js` and joint, stride and ball flight functions in `motion.js`. Each clip is deterministic so instructors can step backward and forward. `scene.js` selects the view and shares situation labels, replay timing and framing between practice and SVG downloads.
+## 3D plays
+
+The default view uses Three.js and WebGL 2. Turn on **Use illustrated diagrams** in practice settings to use the lighter SVG view. Playback switches to diagrams if the browser cannot create a context, loses it, or cannot decode the field textures. The library thumbnails and downloadable clips use the original illustrated views in `src/art/` for portability.
+
+The 3D player and equipment meshes are built from custom geometry, with procedural body poses and two-bone inverse kinematics. The photoreal field backdrops and infield surface are original AI-generated textures embedded in the build. Players remain modeled game characters. The animation uses authored timing, without motion capture.
+
+- `src/three/world.js` builds the scene, camera, lighting and replay marks. Each play can be sampled directly with `frame(normalizedTime, explained)`. Release its meshes with `dispose()` when changing plays.
+- `athlete.js`, `uniform.js`, `face.js` and `equipment.js` build a reusable rig. All distances are in meters. Positive Y is up, positive Z is the player’s neutral forward direction. Poses use right and left joint targets in that order.
+- `sidelines.js`, `pitches.js`, `diamond.js` and `overhead.js` set the poses and camera for each play. The replay clock slows approaching contact. Positions depend on elapsed time, so seeking and changing playback speed preserve the call.
+- `physics.js` integrates gravity, quadratic drag and a spin-dependent lift term at steps no longer than 1/240 second. The launch velocity is solved against the scripted reception point and arrival time. Short free falls, ground rebounds, transfers and slides have separate phases. Contact times, coefficients, and catch outcomes are teaching assumptions. This is not a calibrated measurement system.
+
+The diamond uses the [Little League field dimensions](https://www.littleleague.org/league-officials/field-specifications/). Flight modeling draws on [Nathan’s simplified drag model](https://baseball.physics.illinois.edu/DragTPTMay2014.pdf).
 
 ## Verify and publish
 

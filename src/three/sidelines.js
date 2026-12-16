@@ -1,4 +1,5 @@
-import {add,baseHeight,lerp,mix,ramp,smooth,slideDistance,throwTo} from './physics.js'
+import {add,G,baseHeight,lerp,mix,ramp,smooth,slideDistance,throwTo} from './physics.js'
+import {dirtSpray} from './dirt.js'
 import {stride} from './stride.js'
 
 const side=Math.PI/2
@@ -45,7 +46,7 @@ function first(ctx,v) {
     ctx.ball.position.fromArray(ball)
     const dolly=smooth(t,0,.615), zoom=explain?smooth(t,.25,.68):0
     ctx.view([.46+dolly*.67,1.25,5.25-zoom*.32],
-      [-.878+.798*dolly,.68+.055*(v===3?1:0),-.19],26-3.3*dolly-1.8*zoom+(v===3?2:0))
+      [-.878+.798*dolly,.635+.065*(v===3?1:0),-.19],27-3.3*dolly-1.3*zoom+(v===3?2.7:0))
     if (explain && t>.63) {
       ctx.ring(defender.mitt,.184)
       ctx.ring(v===3?defender.feet[1]:[-.02,.098,.06],v===3?.164:.222)
@@ -57,13 +58,13 @@ function first(ctx,v) {
 export function slide(t,v,home){
   const past=!home&&v===3
   const end=v===1?-.36:past?.282:home?.013:-.068
-  const speed=past?5.2:4.68, friction=.76, stop=speed/(9.80665*friction)
+  const speed=past?5.2:4.68, friction=.76, stop=speed/(G*friction)
   const elapsed=t*stop
   const x=end+slideDistance(speed,friction,elapsed)-slideDistance(speed,friction,stop)
-  const lift=past?smooth(t,.506,.755):0
-  const high=home?0:baseHeight*smooth(x,-.42,-.26)
+  const lift=past?smooth(t,.586,.768):0
+  const high=home?.007*smooth(x,-.29,-.168):v===1?0:baseHeight*smooth(x,-.382,-.248)
   const settle=smooth(t,.08,.53)
-  const foot=[x,.085+high+.22*lift,.075]
+  const foot=[x,.091+high+.22*lift,.075]
   const hip=[x-.757+.041*lift,.121+.191*(1-settle),.01]
   const runner={
     hip,feet:[foot,[hip[0]+.072,.099,-.178]],
@@ -74,7 +75,7 @@ export function slide(t,v,home){
     elbows:[[hip[0]-.46,.322,.31],[hip[0]-.419,.4,-.285]],
   }
   const tagAt=v===1?.694:past?.806:home?.597:.862
-  const sweep=smooth(t,.18,tagAt)
+  const sweep=smooth(t,home||v===1?.18:.462,tagAt)
   const hitX=v===1?-.53:past?.065:home?-.263:-.141
   const pocket=[hitX+(.266-hitX)*(1-sweep),.943-.726*sweep+high*sweep+.188*lift,-.08+.201*sweep]
   const shift=v===1?-.163:past?.112:0
@@ -90,7 +91,7 @@ export function slide(t,v,home){
   const spill=home&&v===2 && t>tagAt
   const loose=ramp(t,tagAt,1)
   const ball=throwing?add(hand,[.046,-.025,0]):spill?
-    [hitX+.694*loose,.217+.201*loose-.381*loose*loose,.042+.239*loose]:pocket
+    [hitX+.694*loose,.217+.201*loose-.381*loose*loose,.121+.16*loose]:pocket
   if(throwing) fielder.grip=[ball,null]
   return {runner,fielder,ball,pocket,tagAt,foot}
 }
@@ -98,7 +99,9 @@ export function slide(t,v,home){
 function tag(ctx,v,home){
   const blue=ctx.player('blue',home?'catcher':'fielder',9)
   const red=ctx.player('red','runner',7)
+  const dust=dirtSpray(ctx,t=>slide(t,v,home).runner.hip)
   return (t,explain)=>{
+    dust(t)
     const {runner,fielder,ball,pocket,tagAt,foot}=slide(t,v,home)
     blue.pose(fielder)
     red.pose(runner)
@@ -108,6 +111,7 @@ function tag(ctx,v,home){
     if (explain) {
       if (t>tagAt-.06) ctx.ring(pocket,.162)
       if (v!==1 && t>.49) ctx.ring(home?ball:foot,home?.094:.148)
+      if (!home && v===3 && t>.595) ctx.ring([0,.094,.104],.124)
       if (v===1 && t>.56) ctx.ring([-.15,.08,.09],.098)
     }
   }
