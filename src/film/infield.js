@@ -13,27 +13,38 @@ const throwing=at=>shot('infield',1,at,'The throw',{
 })
 function first(n) {
   const high=n===3
+  // Keep one zoom center through the approach and the freeze. Changing
+  // the pivot at the cut displaced the ball even at identical scale.
+  const focus=high?[367,0]:[370,399]
+  const scale=high?1.06:1.08
+  // Position and apparent radius at the two cuts, sampled from the same
+  // throw as the final contact. The shorter throw freezes outside the mitt.
+  const [middle,close]=[
+    [[204.15,156.88,14.22],[328.87,191.40,12.23]],
+    [[194.25,158.23,13.92],[307.65,194.34,11.79]],
+    [[228.55,43.84,14.20],[374.64,45.09,12.19]],
+  ][n-1]
   const wide=shot('first',0,.35,'At first',{
-    ball:high?[[0,24,54,17],[1,245,23,14]]:[[0,30,120,17],[1,237,161,14]],
-    zoom:[1,high?1.06:1.08,367,high?0:330],
+    ball:[high?[0,24,54,17]:[0,30,120,17],[1,...middle]],
+    zoom:[1,scale,...focus],
   })
-  const approach=shot('first',1,.52,'Ball in flight',{
-    ball:high?[[0,245,23,14],[1,365,31,12]]:[[0,237,161,14],[1,301,181,13]],
-    zoom:[high?1.06:1.08,high?1.06:1.08,367,high?0:330],
+  const approach=shot(high?'first':'mid-run-plant',high?1:0,.52,'Ball in flight',{
+    ball:[[0,...middle],[1,...close]],
+    zoom:[scale,scale,...focus],
   })
   const decisive=[
-    shot('first',1,.69,'At the glove',{
-      ball:[[0,301,181,13],[.24,362,199,12],[.44,406,218,11],[1,406,218,11]],
-      rings:[[404,219,42,.44],[393,422,46,.44],[285,379,40,.56]],
-      zoom:[1.08,1.48,370,399],
+    shot('mid-run-first',3,.69,'At the glove',{
+      ball:[[0,...close],[.44,406,218,11],[1,406,218,11]],
+      rings:[[404,219,42,.44],[394,422,36,.44],[324,390,34,.56]],
+      zoom:[scale,1.48,...focus],
     }),
     shot('first',2,.69,'At the bag',{
-      ball:[[0,301,181,13],[.26,350,211,11],[1,350,211,11]],
-      rings:[[350,211,28,.26],[338,429,39,.26]],zoom:[1.08,1.48,370,399],
+      ball:[[0,...close],[.26,350,211,11],[1,350,211,11]],
+      rings:[[350,211,28,.26],[338,429,39,.26]],zoom:[scale,1.48,...focus],
     }),
     shot('first',3,.69,'High throw',{
-      ball:[[0,365,31,12],[.42,461,51,11],[1,461,51,11]],
-      rings:[[464,51,42,.42],[533,387,48,.42],[340,430,41,.5]],zoom:[1.06,1.06,367,0],
+      ball:[[0,...close],[.42,461,51,11],[1,461,51,11]],
+      rings:[[464,51,42,.42],[533,387,48,.42],[340,430,41,.5]],zoom:[scale,scale,...focus],
     }),
   ]
   return [scoop(),throwing(.2),wide,approach,decisive[n-1]]

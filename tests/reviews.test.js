@@ -38,10 +38,11 @@ test('original review notes follow the key frames and never appear on inserts', 
   assert.equal(Object.keys(legacy).length, 200)
   const reviews = restoreReviews(JSON.stringify(legacy))
   const {plays, summary} = reviewReport(reviews)
-  assert.equal(summary.total, 996)
+  assert.equal(summary.total, 1002)
   for (const {id, shots} of plays) {
     if (byId.get(id).beats) {
-      assert.deepEqual(reviewSummary(reviews, id), {total:4, ready:0, revise:0, pending:4})
+      const total = story(id).length
+      assert.deepEqual(reviewSummary(reviews, id), {total, ready:0, revise:0, pending:total})
       assert.ok(shots.every(shot => !shot.note), id)
       continue
     }
@@ -67,7 +68,7 @@ test('original review notes follow the key frames and never appear on inserts', 
   assert.deepEqual(getReview(loaded, 'first-1', 3), {status:'pending', note:'first-1:1'})
 })
 
-test('existing reviews survive all 504 new shots being marked and saved', () => {
+test('existing reviews survive all 510 academy shots being marked and saved', () => {
   const reviews = {}
   for (const id of lineup) {
     story(id).forEach((_, i) => updateReview(reviews, id, i, {
@@ -75,7 +76,7 @@ test('existing reviews survive all 504 new shots being marked and saved', () => 
     }))
   }
   const saved = restoreReviews(JSON.stringify(reviews))
-  assert.deepEqual(reviewSummary(saved), {total:996, ready:492, revise:504, pending:0})
+  assert.deepEqual(reviewSummary(saved), {total:1002, ready:492, revise:510, pending:0})
   for (const id of lineup) {
     story(id).forEach((_, i) => assert.equal(getReview(saved, id, i).note, id + '/' + i))
   }
@@ -161,4 +162,15 @@ test('the decision diagram review depends on the route and event sequence',()=>{
   current.signature=JSON.stringify(signature)
   assert.deepEqual(getReview(restoreReviews(JSON.stringify(reviews)),'struck-1',3),
     {status:'pending',note:'Verify runner'})
+})
+
+test('new poses preserve notes on the original three cues and diagram', () => {
+  for (const id of ['check-2','illegal-2']) {
+    const old = Object.fromEntries(['0','0:1','0:2','1'].map((key,i)=>
+      [id+':'+key, {note:'beat '+i, status:'ready', signature:'old'}]))
+    const restored = restoreReviews(JSON.stringify(old))
+    const notes = story(id).map((_,i)=>getReview(restored,id,i).note)
+    assert.deepEqual(notes,['beat 0','','beat 1','','beat 2','','beat 3'])
+    assert.equal(reviewSummary(restored,id).pending,7)
+  }
 })

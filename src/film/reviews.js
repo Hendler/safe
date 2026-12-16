@@ -31,7 +31,11 @@ export function shotMetadata(id, index, sequence = story(id)) {
 const catalog = new Map(lineup.map(id => {
   const sequence = story(id)
   return [id, sequence.map(({source, step, ...shot}, index) => {
-    const slot = step ? `${source}:${step}` : source
+    // Six-photo introductions keep the old slot at the start of each
+    // caption and on the diagram. New poses get independent notes.
+    const slot = sequence.length===7 && sequence.at(-1).board
+      ? [0,'extra:0','0:1','extra:1','0:2','extra:2',1][index]
+      : step ? `${source}:${step}` : source
     // Include the outgoing cut. A changed photo, ball track or duration
     // needs a fresh decision, while the note still belongs to this slot.
     // Ignore insignificant variation in floating-point math across browsers.

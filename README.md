@@ -48,7 +48,7 @@ The question bank in `src/plays.js` groups the original plays and three `*-lesso
 
 Each of the 180 plays opens with a six-second sequence of AI-generated baseball stills. The players change pose at cuts. Canvas draws the baseball along timed paths, moves the camera and adds review highlights after an answer. Scenarios reuse views of the same action. Compare the score, contact order and ball position across variations. No game footage, video generation service or account is required.
 
-The first 54 plays contain 492 shots. Each of the 126 new plays uses three contextual photographs and an animated decision diagram. These 996 shots share 67 WebP sheets. Each original transition has two intermediate frames. The photos establish context and can be shared across variations. The written situation and diagram specify the exact sequence for the ruling. Field routes, pitch locations, contact points and event sequences are drawn by the same code in the player and exported SVGs. The web player fetches the sheets needed for the current play. The standalone file embeds all of them. A photo load failure switches to 3D or a diagram.
+The first 54 plays contain 492 shots. Each of the other 126 plays uses three photographs followed by an animated decision diagram, with six photographs for the checked low pitch and the interrupted delivery. The 1,002 shots use 70 WebP sheets. Each original transition has two intermediate frames. The photos establish context and can be shared across variations. The written situation and diagram specify the exact sequence for the ruling. Field routes, pitch locations, contact points and event sequences are drawn by the same code in the player and exported SVGs. The web player fetches the sheets needed for the current play. The standalone file embeds all of them. A photo load failure switches to 3D or a diagram.
 
 ### Ball size and motion
 
@@ -72,7 +72,7 @@ npm run export:frames
 npm run export:frames -- first-1 first-2 first-3
 ```
 
-Open `test-results/frames/index.html` to review the shots side by side. Each pair links to full 768 × 512 PNGs with the ball in place. A full export writes 1,992 PNGs. It keeps the decision diagrams and removes the review marks. PNG metadata carries the content credit. Each run replaces the gallery and manifest for the selected plays. Copy anything you want to keep before running Playwright, which clears its results directory.
+Open `test-results/frames/index.html` to review the shots side by side. Each pair links to full 768 × 512 PNGs with the ball in place. A full export writes 2,004 PNGs. It keeps the decision diagrams and removes the review marks. PNG metadata carries the content credit. Each run replaces the gallery and manifest for the selected plays. Copy anything you want to keep before running Playwright, which clears its results directory.
 
 `test-results/frames/manifest.json` records each play ID, situation, cue, first and last frame paths and an ordered shot list. Each shot has a start time, end time and both frame paths. Use the exit and entry frames to inspect the contact order across cuts, especially between home and second on a time play. This command runs locally and sends nothing to an external service.
 

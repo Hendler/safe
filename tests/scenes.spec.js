@@ -63,7 +63,7 @@ test('shot decisions survive navigation and reload without changing the practice
   expect(notice).toBe(credit)
   expect(plays.map(play => play.id)).toEqual(lineup)
   const total = lineup.reduce((sum, id) => sum + story(id).length, 0)
-  expect(total).toBe(996)
+  expect(total).toBe(1002)
   expect(summary).toEqual({total, revise:1, ready:1, pending:total - 2})
   const {id, title, setup, cue} = byId.get('first-1')
   expect(plays[0]).toMatchObject({
@@ -147,7 +147,7 @@ test('a failed image cannot be approved or saved until the retry succeeds', asyn
 test.describe('mobile scene review', () => {
   test.use({isMobile:true, hasTouch:true, viewport:{width:360, height:780}})
 
-  test('the original filmstrip continues through the new rounds to shot 996', async ({page}) => {
+  test('the original filmstrip continues through the new rounds to shot 1002', async ({page}) => {
     const oldLast = lineup[53], next = lineup[54], last = lineup.at(-1)
     await page.goto('/#scenes/' + oldLast + '/' + story(oldLast).length)
     await button(page, 'Next shot').tap()
@@ -163,7 +163,7 @@ test.describe('mobile scene review', () => {
     await expect(choose(page)).toHaveValue(next)
     await expect(notes(page)).toHaveValue('Check the second insert')
     await expect(radio(page, 'Ready')).toBeChecked()
-    await expect(page.getByText('1/996 shots ready', {exact:true})).toBeVisible()
+    await expect(page.getByText('1/1002 shots ready', {exact:true})).toBeVisible()
     await choose(page).selectOption(last)
     await button(strip, 'Shot 4, Key frame 2, Pending').tap()
     await expect(preview(page)).toHaveAttribute('data-ready', 'true')
@@ -190,7 +190,7 @@ test.describe('mobile scene review', () => {
     await expect(strip.getByRole('button')).toHaveCount(16)
     await expect(current).toHaveAccessibleName('Shot 15, In-between 2 of 2, Pending')
     await expect(page.getByText('In-between 2 of 2', {exact:true})).toBeVisible()
-    await expect(page.getByText('0/996 shots ready', {exact:true})).toBeVisible()
+    await expect(page.getByText('0/1002 shots ready', {exact:true})).toBeVisible()
     await expect(notes(page)).toHaveValue('')
     expect(await fullyVisible()).toBe(true)
 
