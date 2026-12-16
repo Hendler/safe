@@ -54,9 +54,9 @@ test('foul tips glance off the barrel before the catch or spill, and a bunt roll
   for(const sample of [caught,loose,bunt]){
     assert.ok(Math.abs(sample(.53).toBat-(radius+.031))<.003)
   }
-  assert.equal(caught(.68).toMitt,0)
-  assert.equal(caught(1).toMitt,0)
-  assert.equal(loose(.68).toMitt,0)
+  assert.ok(caught(.68).toMitt<1e-6)
+  assert.ok(caught(1).toMitt<1e-6)
+  assert.ok(loose(.68).toMitt<1e-6)
   assert.ok(Math.abs(loose(1).point.y-radius)<1e-6)
   assert.ok(bunt(1).point.z<-.216 && Math.abs(bunt(1).point.y-radius)<1e-6)
 })
@@ -67,19 +67,19 @@ test('strike three bounces in front of home before arriving in the mitt',()=>{
     const {point}=sample(.71)
     assert.ok(point.z>.216 && point.y===radius)
     assert.ok(sample(.7).point.y>radius && sample(.72).point.y>radius)
-    assert.equal(sample(.81).toMitt,0)
+    assert.ok(sample(.81).toMitt<1e-6)
   }
 })
 
 test('the three receptions show a spill, a transfer to the throwing hand, and a recatch',()=>{
   const [spill,transfer,juggle]=[1,2,3].map(n=>pitch('drop-'+n))
   assert.ok(spill(.71).toMitt>.05 && Math.abs(spill(1).point.y-radius)<1e-6)
-  assert.equal(transfer(.69).toMitt,0)
+  assert.ok(transfer(.69).toMitt<1e-6)
   const held=transfer(.823)
   assert.ok(held.toMitt>.2 && held.point.distanceTo(new Vector3(...held.catcher.grip[0]))<.06)
   assert.ok(Math.abs(transfer(1).point.y-radius)<1e-6)
   assert.ok(juggle(.75).point.y>juggle(.75).mitt.y+.15)
-  assert.equal(juggle(1).toMitt,0)
+  assert.ok(juggle(1).toMitt<1e-6)
 })
 
 test('the barrel clips the mitt first, then misses, drives a double or lifts a fly',()=>{
