@@ -1,6 +1,7 @@
 import {byId, lineup} from '../game.js'
 import {story} from './story.js'
 import {photoVersions} from './photo-versions.js'
+import {credit} from './credit.js'
 
 export const reviewKey = 'safe.film.reviews.v1'
 const statuses = ['pending', 'revise', 'ready']
@@ -99,5 +100,5 @@ export function reviewReport(reviews) {
     return {id, title, setup, cue, durationSeconds,
       firstFrame: shots[0].startFrame, lastFrame: shots.at(-1).endFrame, shots}
   })
-  return {width: 768, height: 512, summary: reviewSummary(reviews), plays}
+  return {credit, width: 768, height: 512, summary: reviewSummary(reviews), plays}
 }

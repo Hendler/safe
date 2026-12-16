@@ -1,3 +1,4 @@
+import {paintBoard} from '../academy/board.js'
 import { drawBall } from './baseball.js'
 import { ballAt } from './motion.js'
 export { position } from './motion.js'
@@ -39,6 +40,11 @@ export function paint(ctx,image,shot,local,explained=false,clean=false) {
   const dx=(w-6)/768,dy=(h-4)/512
   ctx.drawImage(image,cell%grid*w+3+left*dx,Math.floor(cell/grid)*h+2+top*dy,
     width*dx,height*dy,0,0,768,512)
+  if(shot.board) {
+    paintBoard(ctx,shot.board,local,explained && !clean)
+    ctx.restore()
+    return
+  }
   if(zone && !clean) {
     ctx.beginPath()
     ctx.rect(...zone)

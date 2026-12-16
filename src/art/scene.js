@@ -1,3 +1,4 @@
+import {boardSVG} from '../academy/board.js'
 import { backdrop, sideline } from './sideline.js'
 import { diamondBackdrop, diamond } from './diamond.js'
 import { plateBackdrop, plate } from './plate.js'
@@ -5,6 +6,7 @@ import { chalkBackdrop, chalk } from './chalk.js'
 import { byId } from '../game.js'
 
 function renderer(id) {
+  if (byId.get(id)?.beats) return [()=>'',boardSVG]
   if (/^(fair|fly|retouch|force|time)-/.test(id)) return [diamondBackdrop, diamond]
   if (/^(zone|hit|tip|drop|interference)-/.test(id)) return [plateBackdrop, plate]
   if (/^(plate|box|appeal)-/.test(id)) return [chalkBackdrop, chalk]
@@ -13,8 +15,8 @@ function renderer(id) {
 export const environment = id => renderer(id)[0](id)
 export const scene = (id,t,explained=false) => renderer(id)[1](id,t,explained)
 
-export function situation(id) {
-  const {occupied=[], outs=1}=byId.get(id)
+export function situation(id,play=byId.get(id)) {
+  const {occupied=[], outs=1}=play
   const runners=occupied.length
   const bases=occupied.map(n=>['','first','second','third'][n]).join(' and ')
   const label=runners===3?'Bases loaded':runners===2?'Runners on '+bases:runners?'Runner on '+bases:'Bases empty'
@@ -27,7 +29,7 @@ const cueTimes={
   'catch-2':.68, 'catch-3':.86, retouch:.84, force:.8, time:.82,
   zone:.72, third:.71, hit:.67, plate:.85, box:.46, appeal:.82, tip:.76, drop:.92, 'drop-2':.83, interference:.77,
 }
-export const cueTime=id=>cueTimes[id]??cueTimes[id.split('-')[0]]??.58
+export const cueTime=id=>byId.get(id)?.beats?.length ? .8 : cueTimes[id]??cueTimes[id.split('-')[0]]??.58
 
 // The runner at first and the throw have separate timelines. Freeze on the
 // earlier event. Reserve a short hold at the end for other calls as well.

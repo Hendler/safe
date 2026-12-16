@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3,Vector3 } from 'three'
-import { lineup } from '../src/game.js'
+import { byId, lineup } from '../src/game.js'
 import { playTime } from '../src/art/scene.js'
 import { acceleration,G,baseHeight,baseWidth,throwTo,rebound,slideDistance,radius } from '../src/three/physics.js'
 import { world } from '../src/three/world.js'
@@ -107,7 +107,7 @@ test('a batted ball first touches home, then stops fair, foul or on the plate',(
 })
 
 test('every 3D play supports deterministic seeking without a network or GPU',()=>{
-  for(const id of lineup) {
+  for(const id of lineup.filter(id=>!byId.get(id).beats)) {
     const shot=world(id)
     function read(t) {
       shot.frame(playTime(id,t),true)

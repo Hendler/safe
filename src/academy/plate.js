@@ -1,0 +1,415 @@
+// Original Majors situations. Link to Little League for the underlying guidance.
+// The page references open the official Spanish edition where a specific
+// rule is more useful than a link to the general rulebook landing page.
+const article = 'https://www.littleleague.org/university/articles/'
+const help = 'https://www.littleleague.org/help-center/'
+const page = number => 'https://www.littleleague.org/downloads/2022-spanish-baseball-rulebook/#page=' + number
+const defense = help + 'rule-2-00-definition-of-terms-on-defense-faqs/'
+const runner = help + 'rule-7-00-the-runner-faqs/'
+const common = article + 'common-little-league-rule-misconceptions-what-parents-need-to-know/'
+
+const pitch = {
+  occupied: [], outs: 1,
+  question: 'How do you call this pitch?',
+  choices: ['Ball', 'Strike'],
+  rule: 'Rule 2.00',
+}
+const check = {
+  ...pitch, topic: 'Checked swings',
+  source: article + 'did-he-go-getting-help-from-your-partner-on-a-checked-swing/',
+}
+const bunt = {
+  ...pitch, topic: 'Bunt attempts',
+  source: page(95),
+}
+const height = {
+  ...pitch, topic: 'Setting the zone',
+  source: article + 'definition-little-league-strike-zone/',
+}
+const double = {
+  topic: 'Second bat contact', occupied: [], outs: 1,
+  question: 'What happens on the second contact?',
+  choices: ['Play on', 'Batter out'],
+  rule: 'Rule 6.05(g)', source: page(127),
+}
+const batball = {
+  topic: 'Contact with the batter', occupied: [], outs: 1,
+  question: 'What do you call when the ball hits the batter?',
+  choices: ['Batter out', 'Foul ball'],
+  rule: 'Rule 6.05(f)',
+  source: help + 'rule-6-00-the-batter-faqs/',
+}
+const oddcatch = {
+  topic: 'Unusual catches', occupied: [], outs: 1,
+  question: 'Did the defense complete a catch?',
+  choices: ['Catch', 'No catch'],
+  rule: 'Rule 2.00', source: defense,
+}
+
+const plate = [
+  {
+    ...check, id: 'check-1', title: 'A late brake',
+    setup: 'The first pitch tails a foot outside. The batter drives the barrel at the ball and misses, then stops the swing before the follow-through.',
+    beats: ['Pitch tails away', 'Bat drives at the ball', 'Swing stops short'],
+    hint: 'Judge the attempt to hit as the ball passes.',
+    answer: 1, cue: 'Attempt before the stop',
+    explanation: 'The batter tried to hit the pitch. Stopping after the miss cannot take that attempt back, even on a pitch this far outside.',
+  },
+  {
+    ...check, id: 'check-2', title: 'Hands start forward',
+    setup: 'The batter starts the hands forward but checks in time. You see the barrel stay back with no attempt to hit. The whole pitch passes below the knees.',
+    beats: ['Hands move forward', 'Barrel stays back', 'Pitch below both knees'],
+    hint: 'Separate the movement to get ready from an attempt to hit.',
+    answer: 0, cue: 'Held back on a low pitch',
+    explanation: 'The preparation alone did not amount to an offer. With no attempt, judge the pitch on location. It missed low.',
+  },
+  {
+    ...check, id: 'check-3', title: 'A second angle',
+    setup: 'You call a ball on a tight inside pitch that missed the zone. Unsure about the half swing, you ask your partner. The base umpire confirms an attempt and a miss.',
+    beats: ['Pitch misses inside', 'Plate umpire asks', 'Partner saw an attempt'],
+    question: 'What goes on the count?',
+    hint: 'Once you ask for help, whose view settles the swing?',
+    answer: 1, cue: 'Partner confirms the offer',
+    explanation: 'You chose to ask your partner to judge the swing. Accept that decision and change the call to a swinging strike.',
+  },
+  {
+    ...bunt, id: 'bunt-1', title: 'A bat held level',
+    setup: 'The batter squares early and holds the bat motionless over the plate. A pitch sails well outside. The batter makes no effort to meet it and there is no contact.',
+    beats: ['Batter squares early', 'Bat stays level', 'Pitch goes wide'],
+    hint: 'In baseball, distinguish showing bunt from trying to meet the pitch.',
+    answer: 0, cue: 'Still bat, pitch outside',
+    explanation: 'Simply holding the bat there does not establish an attempted bunt in baseball. With no offer and a pitch off the plate, add a ball.',
+  },
+  {
+    ...bunt, id: 'bunt-2', title: 'Pulled back early',
+    setup: 'The batter shows bunt, pulls the bat back well before the pitch arrives and makes no offer. The ball crosses the middle of the plate at belt height.',
+    beats: ['Bunt shown', 'Bat pulled clear', 'Belt high over center'],
+    hint: 'Where did the pitch cross once the bat was out of the way?',
+    answer: 1, cue: 'Belt high over the plate',
+    explanation: 'The batter took this pitch. It crossed squarely in the zone, so it is a called strike.',
+    source: height.source,
+  },
+  {
+    ...bunt, id: 'bunt-3', title: 'Reaching up',
+    setup: 'With one strike, the batter reaches up to bunt a pitch above the head. The barrel passes under the ball without touching it. The catcher holds it.',
+    beats: ['One strike', 'Barrel reaches up', 'Pitch clears the bat'],
+    hint: 'Decide whether the batter actually tried to bunt.',
+    answer: 1, cue: 'Reached up and missed',
+    explanation: 'Reaching for the pitch was a genuine bunt attempt. The miss makes it strike two, regardless of the height. The ball stays live.',
+    source: help + 'rule-2-00-definition-of-terms-judgment-faqs/',
+  },
+  {
+    ...height, id: 'height-1', title: 'A taller hitter',
+    setup: 'A tall batter takes a pitch down the middle. It is above the previous hitter’s shoulders but passes just below this batter’s armpits in a natural hitting stance.',
+    beats: ['Tall hitter steps in', 'Usual stance', 'Just below the armpits'],
+    hint: 'Set the top of the zone again for each hitter.',
+    answer: 1, cue: 'New hitter, new height',
+    explanation: 'Use the current hitter’s natural stance. The pitch crosses under that upper limit and over the plate.',
+  },
+  {
+    ...height, id: 'height-2', title: 'A naturally low stance',
+    setup: 'The batter normally hits from a deep crouch and holds it while taking a pitch. The ball passes over the plate entirely above the armpits in that stance.',
+    beats: ['Low hitting stance', 'Batter holds the crouch', 'Pitch above the armpits'],
+    hint: 'Use the stance this batter actually hits from.',
+    answer: 0, cue: 'Above the usual zone',
+    explanation: 'This is the batter’s normal hitting posture. A pitch above that armpit line misses high, even if it would fit a more upright stance.',
+  },
+  {
+    ...height, id: 'height-3', title: 'Ducking at the last instant',
+    setup: 'The batter normally swings upright but ducks without offering. The pitch crosses the plate at chest height for the usual stance, above the ducking batter’s shoulders.',
+    beats: ['Normal stance upright', 'Sudden duck', 'Usual chest height'],
+    hint: 'Which posture represents the batter’s normal swing?',
+    answer: 1, cue: 'Use the usual stance',
+    explanation: 'The late duck does not move the top of the zone. The pitch was over the plate between the normal knee and armpit lines.',
+  },
+  {
+    ...double, id: 'double-1', title: 'The bouncing barrel',
+    setup: 'A batter taps a fair roller and drops the bat while starting for first. The loose bat bounces forward and its barrel strikes the ball again in fair territory.',
+    beats: ['Fair dribbler', 'Loose bat bounces', 'Barrel strikes the ball'],
+    hint: 'Follow the moving bat all the way to the second contact.',
+    answer: 1, cue: 'Moving bat hits ball',
+    explanation: 'The bat struck the fair ball again. Kill the play and call the batter out. An accidental bounce of the bat can still cause this out.',
+  },
+  {
+    ...double, id: 'double-2', title: 'Back toward the handle',
+    setup: 'A dropped bat lies still in fair territory. A spinning fair grounder reverses direction and rolls into the handle. You see no effort to steer the ball.',
+    beats: ['Bat lies still', 'Grounder spins back', 'Ball reaches the handle'],
+    hint: 'Which object moved into the other? Look for any deliberate act.',
+    answer: 0, cue: 'Ball rolls into still bat',
+    explanation: 'The ball found a discarded bat on its own. With no deliberate interference, keep the ball live and let the defense field it.',
+  },
+  {
+    ...double, id: 'double-3', title: 'A second push',
+    setup: 'A bunt creeps toward the first-base line. Outside the box, the batter deliberately pushes it with the bat a second time while the ball is still on the fair side.',
+    beats: ['Bunt near the line', 'Batter leaves the box', 'Second tap on fair side'],
+    hint: 'Check where the ball is when the bat reaches it again.',
+    answer: 1, cue: 'Second push in fair ground',
+    explanation: 'The batter actively struck the fair ball twice. Call time and retire the batter. The direction the ball takes after that tap is irrelevant.',
+  },
+  {
+    ...batball, id: 'batball-1', title: 'A ricochet off the shoe',
+    setup: 'A full swing chops the ball straight down. Both feet are still in the batter’s box when the ball skips off the front shoe over fair ground. The contact is accidental.',
+    beats: ['Chop straight down', 'Both feet inside', 'Ball glances off shoe'],
+    hint: 'Locate the batter as well as the ball on the second contact.',
+    answer: 1, cue: 'Batter still in the box',
+    explanation: 'Little League treats this accidental contact inside the box as a foul ball, even over the small part of the box that is fair. Stop play.',
+  },
+  {
+    ...batball, id: 'batball-2', title: 'A grounder catches up',
+    setup: 'After a legal hit, the batter-runner is several strides beyond the box. The untouched grounder hits the runner’s heel over fair ground before reaching any fielder.',
+    beats: ['Bat meets the pitch', 'Runner clear of the box', 'Heel hit on fair side'],
+    hint: 'Did a defender touch the ball before it reached the runner?',
+    answer: 0, cue: 'Fair ball hits the runner',
+    explanation: 'Outside the box, the batter-runner was hit by the fair ball before any defender touched it. The ball is dead and the batter-runner is out.',
+    source: page(127),
+  },
+  {
+    ...batball, id: 'batball-3', title: 'Just beyond the chalk',
+    setup: 'The batter leaves the box after a legal hit. Before first base, the untouched roller accidentally clips the runner’s ankle while the entire ball is outside the foul line.',
+    beats: ['Runner leaves the box', 'Roller crosses the line', 'Ankle hit on foul side'],
+    hint: 'Locate the ball at the instant it touches the ankle.',
+    answer: 1, cue: 'Contact on the foul side',
+    explanation: 'The ball first touched a person over foul territory before reaching first. Call foul. There was no intentional effort to redirect it.',
+    rule: 'Rule 2.00', source: article + 'you-make-the-call-when-is-a-batted-ball-considered-foul/',
+  },
+  {
+    ...oddcatch, id: 'oddcatch-1', title: 'A pocketful of baseball',
+    setup: 'A fielder tumbles forward under a fair pop-up. The ball drops into a back pocket of the uniform pants and stays there. Neither hand nor glove ever secured it.',
+    beats: ['Sinking fly', 'Ball enters a pocket', 'Both hands empty'],
+    hint: 'What actually secured the ball?',
+    answer: 1, cue: 'Held only by the pocket',
+    explanation: 'A uniform pocket cannot complete a catch. The defense never gained the required control with a hand or glove, so there is no fly out.',
+    source: page(95),
+  },
+  {
+    ...oddcatch, id: 'oddcatch-2', title: 'Off the padded wall',
+    setup: 'A deep drive strikes the face of the outfield fence in fair territory. The right fielder grabs the rebound before it touches the grass.',
+    beats: ['Deep fair fly', 'Ball strikes the wall', 'Rebound into glove'],
+    hint: 'Can a ball lose its flight status without touching the ground?',
+    answer: 1, cue: 'Wall before the glove',
+    explanation: 'Contact with the fence ended the flight. The right fielder fielded a live rebound, so the defense still has to make a play on a runner.',
+  },
+  {
+    ...oddcatch, id: 'oddcatch-3', title: 'An assist in the air',
+    setup: 'A line drive glances off the pitcher’s glove. The shortstop secures the ball in the air and deliberately takes it out to throw. Nothing else touched it.',
+    beats: ['Line drive up the middle', 'Glove deflects it', 'Shortstop secures it'],
+    hint: 'Track every contact between the bat and the shortstop’s glove.',
+    answer: 0, cue: 'Only fielders touched it',
+    explanation: 'A deflection off a defender can leave the ball in flight. The shortstop completed the catch, retiring the batter.',
+  },
+]
+
+const shared = {
+  topic: 'Sharing a base', outs: 0,
+  rule: 'Rule 7.03', source: article + 'you-make-the-call-one-base-two-outs/',
+}
+const passing = {
+  topic: 'Passing another runner', outs: 0,
+  rule: 'Rule 7.08(h)', source: runner,
+}
+const abandon = {
+  topic: 'Abandonment', outs: 1,
+  question: 'Is the runner out for abandonment?',
+  choices: ['Yes, out', 'No, still in play'],
+  rule: 'Rule 7.08(a)(2)', source: page(139),
+}
+const path = {
+  topic: 'The runner’s path', outs: 1,
+  question: 'Is the runner out for leaving the base path?',
+  choices: ['Play on', 'Runner out'],
+  rule: 'Rule 7.08(a)(1)', source: common,
+}
+const missed = {
+  topic: 'Missed bases', outs: 1,
+  rule: 'Rule 7.10(b)', source: article + 'hey-blue-thats-not-a-real-appeal/',
+}
+const rundown = {
+  topic: 'Rundowns', outs: 1,
+}
+
+const bases = [
+  {
+    ...shared, id: 'shared-1', title: 'A traffic jam at third', occupied: [2, 3],
+    setup: 'A pitch rolls away. The runner on third turns back as the runner from second reaches third. Both are on third when a fielder tags the lead runner, then the trailing runner. Neither steps off.',
+    beats: ['Pitch gets away', 'Both runners on third', 'Both tagged on the bag'],
+    question: 'Who is out on the tags?',
+    choices: ['Lead runner', 'Trailing runner'],
+    hint: 'Decide whether anyone forced the original runner off third.',
+    answer: 1, cue: 'No force at third',
+    explanation: 'The runner who began at third still has the right to that base. The tag retires the runner who came up from second.',
+  },
+  {
+    ...shared, id: 'shared-2', title: 'Nowhere to go at second', occupied: [1, 2],
+    setup: 'A fair grounder sends the runner from first to second. The original runner on second stays put. Both touch second as the shortstop tags the original runner first, then the newcomer. No earlier out was made.',
+    beats: ['Grounder through the gap', 'Two runners on second', 'Lead runner tagged first'],
+    question: 'Who is out on the tags?',
+    choices: ['Lead runner', 'Trailing runner'],
+    hint: 'Trace the force from the batter all the way to third.',
+    answer: 0, cue: 'Lead runner forced to third',
+    explanation: 'The fair hit forced the lead runner to leave second. That runner is out on the tag despite touching the bag. The runner from first is entitled to second.',
+  },
+  {
+    ...shared, id: 'shared-3', title: 'Waiting for the tag', occupied: [1, 2],
+    setup: 'On a passed ball the runner from first joins the lead runner on second. No one passes the other. Both hold the bag while the shortstop stands nearby with the ball and asks who is out. No tag is made.',
+    beats: ['Pitch gets past catcher', 'Both hold second', 'Fielder stops nearby'],
+    question: 'What should you do now?',
+    choices: ['Call one out', 'Wait for a play'],
+    hint: 'Has the defense done anything to retire a runner yet?',
+    answer: 1, cue: 'No tag yet',
+    explanation: 'Sharing the bag alone produces no out. Let the defense make its play. Stay neutral and avoid telling either player where to go.',
+    source: runner,
+  },
+  {
+    ...passing, id: 'passing-1', title: 'Too quick on the home run', occupied: [1],
+    setup: 'A fair drive clears the 210-foot fence. The runner from first pauses a few steps past the bag. After touching first, the batter-runner runs completely past that teammate.',
+    beats: ['Drive clears the fence', 'Lead runner pauses', 'Hitter goes past'],
+    question: 'What happens to the batter-runner?',
+    choices: ['May keep circling', 'Out for passing'],
+    hint: 'Does a home run suspend the order of the runners?',
+    answer: 1, cue: 'Passed on the home run',
+    explanation: 'Even on a dead-ball home run, runners must keep their order. Retire the batter-runner at the complete pass. The original runner may finish the trip.',
+  },
+  {
+    ...passing, id: 'passing-2', title: 'Shoulder to shoulder', occupied: [1, 2],
+    setup: 'On a long hit, the runner from first catches up to the lead runner between second and third. They run level for two strides. The lead runner pulls away without ever falling behind.',
+    beats: ['Long hit to the corner', 'Runners draw level', 'Lead runner pulls away'],
+    question: 'Do you have a passing violation?',
+    choices: ['No, play on', 'Trailing runner out'],
+    hint: 'Look for a complete change in running order.',
+    answer: 0, cue: 'Drew level, never passed',
+    explanation: 'The two runners drew even but the trailing runner never passed. Keep the ball live and follow the play.',
+  },
+  {
+    ...passing, id: 'passing-3', title: 'A sudden retreat', occupied: [1, 2],
+    setup: 'The runner from second misses third on a hit and turns back. The runner from first has already touched third and is still moving home. The lead runner retreats completely past that teammate. Nobody has been retired.',
+    beats: ['Lead runner misses third', 'Trailer rounds third', 'Lead runner goes back'],
+    question: 'Who is out for passing?',
+    choices: ['Runner from second', 'Runner from first'],
+    hint: 'Identify which runner started behind, even if the other one reversed direction.',
+    answer: 1, cue: 'Trailing runner now ahead',
+    explanation: 'The trailing runner started on first and is now completely ahead of a teammate who is still in the play. Call that trailing runner out. The ball remains live.',
+  },
+  {
+    ...abandon, id: 'abandon-1', title: 'An inning too soon', occupied: [2],
+    setup: 'With one out, a runner holds second during a caught fly. Thinking the inning is over, the runner leaves second, crosses the infield to the dugout and goes inside. No one makes a tag.',
+    beats: ['One out before the fly', 'Runner leaves second', 'Into the dugout'],
+    hint: 'How many outs are there after the catch? Is the runner still trying to run the bases?',
+    answer: 0, cue: 'Left after only two outs',
+    explanation: 'The catch was only the second out. Walking off the field clearly ended this runner’s effort to continue. Call the third out without waiting for a tag.',
+  },
+  {
+    ...abandon, id: 'abandon-2', title: 'A pause on the turn', occupied: [],
+    setup: 'A batter-runner rounds first on a single, hesitates a few steps toward second and looks to the coach for direction. The runner keeps watching the ball and returns to first before a tag.',
+    beats: ['Runner rounds first', 'Pauses to look up', 'Returns ahead of tag'],
+    hint: 'Was this a baserunning decision or a clear departure from play?',
+    answer: 1, cue: 'Still tracking the play',
+    explanation: 'The pause was part of deciding whether to advance. The runner remained involved and got back before a tag. There is no abandonment out.',
+  },
+  {
+    ...abandon, id: 'abandon-3', title: 'A change of direction', occupied: [],
+    setup: 'First is empty when the catcher misses strike three. The batter starts toward the bench, stops in live territory and sprints to first. No tag or throw has retired the batter.',
+    beats: ['Strike three gets away', 'Turns toward the bench', 'Turns back before entry'],
+    question: 'Can the batter still try for first?',
+    choices: ['Yes, may run', 'No, batter out'],
+    hint: 'Locate the live-ball boundary at the entrance to the dugout.',
+    answer: 0, cue: 'Never entered the dugout',
+    explanation: 'The batter was eligible to run and stayed on the live side of the boundary. The defense can still retire the batter by a tag or a play at first.',
+    rule: 'Rule 6.09(b)', source: article + '10-commonly-misinterpreted-little-league-rules/',
+  },
+  {
+    ...path, id: 'path-1', title: 'A wide dodge', occupied: [2],
+    setup: 'A steal brings the runner near third. A fielder with the ball reaches for a tag within easy reach. To escape it, the runner veers five feet from the straight path between the runner’s position at that instant and third.',
+    beats: ['Runner nears third', 'Fielder tries a tag', 'Five feet off the path'],
+    hint: 'Start measuring when the fielder makes a real tag attempt.',
+    answer: 1, cue: 'Five feet to avoid a tag',
+    explanation: 'That tag attempt established the path to third. The runner exceeded the three-foot allowance to dodge it, so call an out even though the glove missed.',
+    source: defense,
+  },
+  {
+    ...path, id: 'path-2', title: 'Making room for a grounder', occupied: [1],
+    setup: 'The second baseman charges a slow batted ball. The runner from first loops well behind the fielder to avoid getting in the way. The fielder has a clean play and never tries to tag the runner.',
+    beats: ['Slow roller to the right', 'Runner loops behind', 'Fielder plays it cleanly'],
+    hint: 'Was the runner avoiding a tag or giving a defender room to field?',
+    answer: 0, cue: 'Room to field the ball',
+    explanation: 'The runner moved aside for the fielder playing a batted ball. There was no tag attempt and no interference. Let the play continue.',
+  },
+  {
+    ...path, id: 'path-3', title: 'A sweeping turn', occupied: [],
+    setup: 'The batter-runner touches first, arcs six feet onto the outfield grass and heads for second. The center fielder is still retrieving the ball. Nobody is trying a tag.',
+    beats: ['Hitter touches first', 'Wide arc onto grass', 'Runner heads to second'],
+    hint: 'What event starts the three-foot restriction?',
+    answer: 0, cue: 'No tag attempt',
+    explanation: 'A wide turn by itself is legal. The three-foot limit concerns evading an actual tag attempt. Distance from the line joining the bases alone does not decide this call.',
+    source: defense,
+  },
+  {
+    ...missed, id: 'missed-1', title: 'A gap at first', occupied: [],
+    setup: 'On a drive into the gap, the batter-runner misses first and stops at second. With the ball still live and before any other play or pitch, the first baseman holds the ball on first and clearly appeals the miss.',
+    beats: ['Runner misses first', 'Stops at second', 'Live appeal at first'],
+    question: 'How do you rule on the appeal?',
+    choices: ['Runner out', 'Runner stays'],
+    hint: 'Which base did the defense touch, and was the ball live?',
+    answer: 0, cue: 'Live appeal of the miss',
+    explanation: 'The runner skipped a required base. The defense identified the violation and touched the missed base with the live ball in time. Uphold the appeal.',
+  },
+  {
+    ...missed, id: 'missed-2', title: 'Two outs and a missing touch', occupied: [1, 3], outs: 2,
+    setup: 'A single brings the runner from third home. The runner forced from first misses second on the way to third. Before any new play or pitch, the defense completes a live appeal at second for the third out.',
+    beats: ['Run crosses the plate', 'Forced runner misses 2nd', 'Defense appeals at 2nd'],
+    question: 'Does the run count?',
+    choices: ['Run counts', 'No run'],
+    hint: 'Was the runner required to advance to the missed base?',
+    answer: 1, cue: 'Missed a forced base',
+    explanation: 'The runner was forced to second. The successful appeal supplies a force out to end the inning, so even the runner who crossed earlier cannot score.',
+    rule: 'Rules 7.10(b), 4.09(a)', source: defense,
+  },
+  {
+    ...missed, id: 'missed-3', title: 'A late claim at home', occupied: [3],
+    setup: 'On a single, a runner misses home and enters the dugout. The pitcher delivers a legal pitch to the next batter. Only then does the catcher touch home with the ball and appeal the miss.',
+    beats: ['Runner misses home', 'Next pitch delivered', 'Appeal at the plate'],
+    question: 'Can you grant this appeal?',
+    choices: ['No, too late', 'Yes, runner out'],
+    hint: 'Which event happened between the missed plate and the appeal?',
+    answer: 0, cue: 'Next pitch came first',
+    explanation: 'The next pitch closed the opportunity to appeal the missed plate. Deny the late appeal and leave the run on the board.',
+    rule: 'Rule 7.10(d)', source: page(144),
+  },
+  {
+    ...rundown, id: 'rundown-1', title: 'A blocked retreat', occupied: [2],
+    setup: 'In a rundown off second, the shortstop throws to third. The third baseman catches it and chases the runner back toward second. The empty-handed shortstop steps across the path and stops the runner.',
+    beats: ['Rundown off second', 'Chase back to second', 'Empty hands block route'],
+    question: 'When do you stop this play?',
+    choices: ['Immediately', 'After the rundown'],
+    hint: 'Is a play being made on the very runner who was hindered?',
+    answer: 0, cue: 'Blocked during the play',
+    explanation: 'This is obstruction during a play on that runner. Call time immediately. Second was the last base reached, so award at least third even though the runner was retreating.',
+    rule: 'Rule 7.06(a)', source: page(138),
+  },
+  {
+    ...rundown, id: 'rundown-2', title: 'The loose glove', occupied: [3],
+    setup: 'Caught between third and home, a runner deliberately swats the catcher’s mitt aside with a hand to prevent a tag. The ball comes free and the runner crosses home.',
+    beats: ['Runner caught off third', 'Hand swats the mitt', 'Ball pops loose'],
+    question: 'How do you rule on the runner?',
+    choices: ['Run counts', 'Out, interference'],
+    hint: 'Decide whether the ball came loose in ordinary play or because of a deliberate act.',
+    answer: 1, cue: 'Deliberate swat',
+    explanation: 'The runner intentionally disrupted the tag by knocking the ball loose. Kill the play, call the runner out for interference and cancel the apparent run.',
+    rule: 'Rule 2.00', source: help + 'rule-2-00-definition-of-terms-the-runner-faqs/',
+  },
+  {
+    ...rundown, id: 'rundown-3', title: 'A narrow escape', occupied: [1],
+    setup: 'A runner in a rundown breaks toward second. A defender reaches to tag. The runner sidesteps two feet off the newly established path, avoids contact and reaches second untouched.',
+    beats: ['Break toward second', 'Two-foot sidestep', 'Glove misses at second'],
+    question: 'Your call at second?',
+    choices: ['Safe', 'Out'],
+    hint: 'Measure the sidestep from the path at the instant of the tag attempt.',
+    answer: 0, cue: 'Within three feet',
+    explanation: 'The runner went around the fielder within the allowed distance and reached the bag without a tag. An effective dodge can be legal.',
+    rule: 'Rule 7.08(a)(1)', source: defense,
+  },
+]
+
+export const plateRounds = [
+  {name: 'Advanced plate calls', plays: plate},
+  {name: 'Advanced baserunning', plays: bases},
+]

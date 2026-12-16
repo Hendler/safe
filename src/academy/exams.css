@@ -1,0 +1,74 @@
+footer{color:var(--muted);line-height:1.8;text-align:center;font-size:13px;padding:12px 14px 32px}
+footer a,.terms-doc a,.exam-links a{color:#1b4e88;text-decoration:underline;text-underline-offset:3px;display:inline}
+.terms-doc{max-width:790px;margin:auto;padding:clamp(15px,4vw,46px);line-height:1.65;overflow-wrap:anywhere}
+.terms-doc h2{margin-top:28px;font-size:22px}
+.terms-doc p,.terms-doc details{margin-top:16px}
+.terms-doc summary{cursor:pointer;font-weight:700}
+.terms-doc pre{white-space:pre-wrap;font-size:14px}
+.exam-intro{color:var(--muted);margin:-10px 0 24px;font-size:16px}
+.exam-options{gap:20px}
+.exam-tile{display:flex;flex-direction:column}
+.exam-tile .photo-tile{aspect-ratio:1.5}
+.exam-tile .photo-tile img{position:absolute;max-width:none}
+.exam-detail{padding:23px;display:flex;flex:1;flex-direction:column}
+.exam-status{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#b32c2d;margin:0 0 9px}
+.exam-detail h2,.exam-results h2{font-size:clamp(23px,2.2vw,30px)}
+.exam-detail p,.readiness p,.exam-feedback p,.exam-results p{color:var(--muted);line-height:1.52;margin:10px 0 18px;font-size:15px}
+.exam-detail p{flex:1}
+.exam-detail progress{width:100%;accent-color:var(--teal);height:8px;margin:0 0 12px}
+.exam-detail button,.exam-work .primary,.exam-nav button{width:100%;font-size:15px}
+.exam-work{align-items:start}
+.exam-work .call-card{padding-bottom:22px}
+.exam-work .choices button,.academy-choices .choices button{min-height:78px;padding:13px 8px;font-size:16px;overflow-wrap:anywhere;line-height:1.24}
+.academy-choices .choices button span{display:grid;place-items:center;border-radius:50%;color:#1c4a76;background:#e1ebf5;width:28px;height:28px;font-size:14px}
+.exam-work [aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:white}
+.exam-work button:disabled,.readiness button:disabled{opacity:.44;cursor:default}
+.exam-work .controls button:disabled,.exam-work input:disabled{opacity:.48;cursor:default}
+.exam-options,.exam-work,.exam-work fieldset,.exam-work .call-card,.academy-choices{min-width:0}
+.exam-work legend{margin-top:16px}
+.exam-work [data-part]+[data-part]{margin-top:12px}
+.exam-nav,.game-line,.exam-links,.milestones,.field-check,.cert-form{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.exam-nav{flex-wrap:nowrap;gap:7px;margin-top:12px}
+.exam-nav button{padding:7px 5px}
+.exam-links{font-size:14px;margin:12px 0;gap:12px 20px}
+.exam-links svg{margin-left:5px}
+.exam-feedback strong{color:var(--ink)}
+.game-line{padding:14px 19px;margin:0 0 16px;gap:10px 22px;background:var(--navy);color:#d4deee;border-radius:12px;font-size:15px}
+.game-line b{color:white}
+.game-line>b{color:#ffdf76}
+.game-line span:last-child{margin-left:auto}
+.exam-feedback .game-line{font-size:14px;gap:10px}
+.exam-results{max-width:860px;margin:auto}
+.exam-results .actions{margin:18px 0 26px}
+.exam-rounds p{display:flex;justify-content:space-between;gap:8px;text-align:left;margin:0;padding:10px 0;border-bottom:1px solid var(--line)}
+.exam-rounds b{white-space:nowrap}
+.exam-results .track{margin:18px auto;grid-template-columns:repeat(10,1fr)}
+.readiness h2{margin:0}
+.milestones{font-size:15px;font-weight:700}
+.field-check{margin-top:20px;display:grid;grid-template-columns:24px 1fr;font-size:15px;line-height:1.45;font-weight:600}
+.field-check input{margin:0;width:22px;height:22px;accent-color:var(--teal)}
+.cert-form{align-items:end;margin:20px 0}
+.cert-form label{font-size:14px;font-weight:600;flex:auto}
+.cert-form input{display:block;border:1px solid #a8b7c9;border-radius:9px;padding:12px;width:100%;font-size:16px;margin-top:6px;cursor:text}
+.exam-alert{text-align:center;margin:0 0 14px;color:#9e181b;font-weight:600}
+@media(max-width:1180px){nav{gap:22px}}
+@media(max-width:1040px){nav .icon{display:none}}
+@media(max-width:880px){nav{gap:16px}nav a{font-size:14px}.exam-options{grid-template-columns:1fr}.exam-tile{display:grid;grid-template-columns:34% 1fr}.exam-detail{padding:18px}.exam-tile .photo-tile{aspect-ratio:1.5;align-self:center}}
+@media(max-width:800px){.exam-tile .photo-tile{aspect-ratio:1.5}.exam-detail{padding:16px}}
+@media(max-width:700px){nav{gap:6px}nav a{font-size:13px}.exam-results .track{grid-template-columns:repeat(5,1fr)}.exam-intro{margin:0 0 15px;font-size:14px}}
+@media(max-width:560px){
+  .exam-options{gap:15px}
+  .exam-tile{display:flex}
+  .exam-tile .photo-tile{aspect-ratio:1.5}
+  .exam-detail{padding:17px}
+  .exam-work .choices button,.academy-choices .choices button{font-size:15px;min-height:62px}
+  .game-line{gap:9px;padding:12px 10px;font-size:13px}
+  .exam-feedback p,.readiness p,.exam-rounds p{font-size:14px}
+  .exam-results{padding-inline:14px}
+  .exam-links{gap:15px}
+  .exam-status{font-size:12px}
+  .stats strong{font-size:clamp(16px,4.65vw,21px)}
+  .history button{gap:4px}
+}
+@media(max-width:392px){nav a{font-size:12px}nav{gap:3px}.track button{font-size:12px}}
+@media(max-width:352px){nav a{font-size:11px}.wrap nav{gap:3px}.track{gap:3px}.track button{font-size:11px}.game-line{font-size:12px}}

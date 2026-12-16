@@ -5,6 +5,8 @@ import '@fontsource/inter/latin-700.css'
 import '@fontsource/inter/latin-800.css'
 import '@fontsource/montserrat/latin-900-italic.css'
 import './style.css'
+import {mountExams} from './academy/view.js'
+import {notice,terms,rulesUrl} from './terms.js'
 import { icon,logo } from './icons.js'
 import { signal } from './art/signals.js'
 import { drawing } from './art/scene.js'
@@ -25,7 +27,10 @@ function save(){
   } catch { storage.hidden=false }
 }
 
-const pages={practice:'Practice',library:'Play library',scenes:'Scenes',progress:'Progress'}
+const pages={practice:'Practice',library:'Play library',scenes:'Scenes',exams:'Exams',progress:'Progress'}
+const footer=document.createElement('footer')
+footer.innerHTML='<p>Independent umpire practice · Free to use · No warranty</p><p><a href="'+rulesUrl+'">Little League rulebooks</a> · '+notice+'</p>'
+document.body.append(footer)
 const hints={
   first:'Compare two moments. When does the fielder have both the ball and the base? When does the runner touch first?',
   tag:'Watch the glove all the way through the slide. Check the runner’s contact with second when the glove touches them.',
@@ -78,8 +83,8 @@ function questionCard(play) {
   return `${positionLabel()}
     <h2>${play.title}</h2>
     <p class="setup">${play.prompt??play.setup}</p>
-    <fieldset><legend>${play.question}</legend><div class="choices">
-    ${play.choices.map((choice,i)=>`<button data-do="answer" data-index="${i}">${signal(choice)}${choice}</button>`).join('')}
+    <fieldset class="${play.beats?'academy-choices':''}"><legend>${play.question}</legend><div class="choices">
+    ${play.choices.map((choice,i)=>`<button data-do="answer" data-index="${i}">${play.beats?'<span aria-hidden="true">'+(i?'B':'A')+'</span>':signal(choice)}${choice}</button>`).join('')}
     </div></fieldset>
     <div class="hint" hidden id="hint">${play.hint??hints[play.id.split('-')[0]]}
       ${play.prompt?`<details><summary>Play description</summary>${play.setup}</details>`:''}</div>
@@ -98,7 +103,7 @@ function resultCard(play) {
     <h2 tabindex="-1" aria-describedby="decision reason">${play.choices[play.answer]}</h2>
     <p class="your-call">You called <strong>${play.choices[pick]}</strong></p>
     <p class="reason" id="reason">${play.explanation}</p>
-    <div class="refs"><a class="source" href="${play.source}" target="_blank" rel="noopener noreferrer">${icon('book',18)}${play.rule}${icon('external',15)}</a>
+    <div class="refs"><a class="source" href="${play.source}" target="_blank" rel="noopener noreferrer" title="${play.source.includes('spanish-baseball')?'Official Spanish rulebook':'Little League guidance'}">${icon('book',18)}${play.rule}${play.source.includes('spanish-baseball')&&!play.rule.includes('ES')?' · ES':''}${icon('external',15)}</a>
       <button class="source" data-do="download" title="Download this teaching animation as an SVG">${icon('download',17)}Save SVG</button></div>
     <button data-do="next" class="primary">${done?'See results':'Next play'}${icon('arrow',20)}</button>`
 }
@@ -145,7 +150,7 @@ function summary() {
 
 const thumbnails=new Map()
 function thumbnail(id){
-  if(!state.diagram && !state.three) {
+  if(!state.diagram && (!state.three || byId.get(id).beats)) {
     const {src,size,left,top}=poster(id)
     return `<div class="photo-tile"><img alt="" loading="lazy" src="${src}" style="width:${size}%;height:${size}%;left:-${left}%;top:-${top}%"></div>`
   }
@@ -199,11 +204,13 @@ function scenes(){
   stop=mountScenes(main.querySelector('#scenes'),main.querySelector('.export-review'),current().id)
 }
 
+function exams(){stop=mountExams(main,state)}
+function licensing(){main.innerHTML=terms()}
 function render(focus=true){
   stop?.()
   stop=null
   nav()
-  ;({practice,library,scenes,progress})[page]()
+  ;({practice,library,scenes,exams,terms:licensing,progress})[page]()
   if (focus) {
     main.querySelector('h1').focus({preventScroll:true})
     window.scrollTo(0,0)
@@ -211,7 +218,7 @@ function render(focus=true){
 }
 function changePage(){
   const route=location.hash.slice(1).split('/')[0]
-  page=Object.hasOwn(pages,route)?route:'practice'
+  page=Object.hasOwn(pages,route)||route==='terms'?route:'practice'
   render(false)
   window.scrollTo(0,0)
 }
@@ -235,7 +242,7 @@ function settings(){
     <label>Autoplay new plays<input type="checkbox" name="autoplay" ${state.autoplay?'checked':''}></label>
     <label>Sound effects<input name="sound" type="checkbox" ${state.sound?'checked':''}></label>
     <label>Playback speed<select name="speed">${speedOptions(state.speed)}</select></label>
-    <p>Photo replays use AI-generated stills. 3D motion needs WebGL 2. Saved SVGs use the diagram view.</p>
+    <p>Photos are AI-generated illustrations. Rounds 4–10 use photo introductions and animated diagrams. Rounds 1–3 also support 3D with WebGL 2.</p>
     <p>After each call, a replay highlights the ruling. If reduced motion is on, press play to animate.</p>
     <p>Practice uses Little League Baseball Majors regular-season rules. Independent training aid.</p>
     <button class="primary" data-do="close">Done</button>`
@@ -340,7 +347,7 @@ document.addEventListener('click',event=>{
 window.addEventListener('storage',event=>{
   if (event.key!==storageKey && event.key!==null) return
   state=restore(event.newValue)
-  if(page==='scenes') return
+  if(page==='scenes'||page==='exams') return
   if (dialog.open) dialog.close()
   render(false)
 })

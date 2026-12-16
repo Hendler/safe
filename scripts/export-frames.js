@@ -8,11 +8,12 @@ import {story} from '../src/film/story.js'
 import {shotMetadata} from '../src/film/reviews.js'
 import {gallery} from './storyboard.js'
 import {paint} from '../src/film/render.js'
+import {credit, pngParts} from '../src/film/credit.js'
 
 const output = 'test-results/frames'
 const width = 768, height = 512, durationSeconds = 6
 // Reuse one surface and finish each encode before painting the next image.
-// At 984 frames, a canvas per frame can overwhelm the native PNG encoder.
+// One canvas per frame can overwhelm the native PNG encoder on a full export.
 const canvas = createCanvas(width, height)
 const ctx = canvas.getContext('2d')
 const sheets = new Map()
@@ -44,7 +45,7 @@ async function exportPlay(id, sequence) {
     for (const [local, filename] of [metadata.startFrame, metadata.endFrame].entries()) {
       ctx.clearRect(0, 0, width, height)
       paint(ctx, image, shot, local, false, true)
-      await writeFile(join(output, filename), canvas.toBuffer('image/png'))
+      await writeFile(join(output, filename), Buffer.concat(pngParts(canvas.toBuffer('image/png'))))
     }
     shots.push(metadata)
   }
@@ -68,7 +69,7 @@ async function main(args) {
     console.log(`[${index + 1}/${ids.length}] ${id}`)
   }
   const manifest = join(output, 'manifest.json')
-  await writeFile(manifest, JSON.stringify({width, height, plays}, null, 2) + '\n')
+  await writeFile(manifest, JSON.stringify({credit, width, height, plays}, null, 2) + '\n')
   const index = join(output, 'index.html')
   await writeFile(index, gallery(plays))
   console.log(`Wrote ${manifest} and ${index}`)

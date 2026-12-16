@@ -2,15 +2,17 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 import {world} from '../src/three/world.js'
-import {lineup} from '../src/game.js'
+import {byId,lineup} from '../src/game.js'
 
 const vec=(...xyz)=>new Vector3(...xyz)
 const near=(value,target,where)=>assert.ok(Math.abs(value-target)<1e-6,where+' expected '+target+', got '+value)
 const players=scene=>scene.root.children.filter(m=>m.userData.joints)
 const find=(actor,name)=>actor.children.filter(m=>m.name.startsWith(name))
 
-test('all 54 plays preserve limb lengths and reach the authored contacts with unscaled bones',()=>{
-  for(const id of lineup) {
+test('all 54 3D plays preserve limb lengths and reach the authored contacts with unscaled bones',()=>{
+  const supported=lineup.filter(id=>!byId.get(id).beats)
+  assert.equal(supported.length,54)
+  for(const id of supported) {
     const s=world(id)
     const actors=players(s)
     assert.ok(actors.length,id)

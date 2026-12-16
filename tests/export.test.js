@@ -8,6 +8,7 @@ import {fileURLToPath} from 'node:url'
 import {createCanvas, loadImage} from '@napi-rs/canvas'
 import {story} from '../src/film/story.js'
 import {paint} from '../src/film/render.js'
+import {credit} from '../src/film/credit.js'
 
 const cli = fileURLToPath(new URL('../scripts/export-frames.js', import.meta.url))
 
@@ -19,12 +20,18 @@ test('export keeps both clean images at each cut on a six-second timeline', asyn
 
   assert.throws(() => run('zone-1', '../invalid'), /Unknown play ID/)
   assert.equal(existsSync(output), false)
-  run('zone-1')
+  run('zone-1', 'check-3')
 
-  const {width, height, plays} = JSON.parse(readFileSync(join(output, 'manifest.json')))
+  const {credit: attribution, width, height, plays} = JSON.parse(readFileSync(join(output, 'manifest.json')))
+  assert.equal(attribution, credit)
   assert.deepEqual([width, height], [768, 512])
-  assert.deepEqual(plays.map(play => play.id), ['zone-1'])
-  const [{shots, firstFrame, lastFrame, durationSeconds}] = plays
+  assert.deepEqual(plays.map(play => play.id), ['zone-1', 'check-3'])
+  const gallery = readFileSync(join(output, 'index.html'), 'utf8')
+  assert.ok(gallery.replace(/<[^>]+>/g, '').includes(credit))
+  for (const play of plays) await verifyPlay(play, gallery, output, width, height)
+})
+
+async function verifyPlay({id, shots, firstFrame, lastFrame, durationSeconds}, gallery, output, width, height) {
   assert.equal(durationSeconds, 6)
   assert.equal(firstFrame, shots[0].startFrame)
   assert.equal(lastFrame, shots.at(-1).endFrame)
@@ -32,9 +39,8 @@ test('export keeps both clean images at each cut on a six-second timeline', asyn
   assert.equal(shots.at(-1).endSeconds, 6)
   assert.equal(new Set(shots.flatMap(s => [s.startFrame, s.endFrame])).size, shots.length * 2)
 
-  const gallery = readFileSync(join(output, 'index.html'), 'utf8')
-  assert.ok(gallery.includes('id="zone-1"'))
-  const sequence = story('zone-1')
+  assert.ok(gallery.includes(`id="${id}"`))
+  const sequence = story(id)
   assert.equal(shots.length, sequence.length)
   for (const [index, shot] of sequence.entries()) {
     const record = shots[index]
@@ -46,7 +52,13 @@ test('export keeps both clean images at each cut on a six-second timeline', asyn
       assert.ok(gallery.includes(`href="${frame}"`))
       const expected = createCanvas(width, height)
       paint(expected.getContext('2d'), image, shot, local, false, true)
-      assert.ok(readFileSync(join(output, frame)).equals(await expected.encode('png')), frame)
+      const png = readFileSync(join(output, frame))
+      assert.ok(png.includes(credit), frame)
+      const decoded = await loadImage(png)
+      assert.deepEqual([decoded.width, decoded.height], [width, height])
+      const saved = createCanvas(width, height)
+      saved.getContext('2d').drawImage(decoded, 0, 0)
+      assert.ok(saved.data().equals(expected.data()), frame)
     }
   }
-})
+}

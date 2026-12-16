@@ -4,6 +4,7 @@ import {createCanvas, loadImage} from '@napi-rs/canvas'
 import {byId, lineup} from '../src/game.js'
 import {story} from '../src/film/story.js'
 import {reviewKey} from '../src/film/reviews.js'
+import {credit} from '../src/film/credit.js'
 
 const button = (page, name) => page.getByRole('button', {name, exact:true})
 const radio = (page, name) => page.getByRole('radio', {name, exact:true})
@@ -58,9 +59,11 @@ test('shot decisions survive navigation and reload without changing the practice
   await expect(notes(page)).toHaveValue(note)
 
   const report = await download(page, 'Export review')
-  const {summary, plays} = JSON.parse(await text(await report.createReadStream()))
+  const {summary, plays, credit:notice} = JSON.parse(await text(await report.createReadStream()))
+  expect(notice).toBe(credit)
   expect(plays.map(play => play.id)).toEqual(lineup)
   const total = lineup.reduce((sum, id) => sum + story(id).length, 0)
+  expect(total).toBe(996)
   expect(summary).toEqual({total, revise:1, ready:1, pending:total - 2})
   const {id, title, setup, cue} = byId.get('first-1')
   expect(plays[0]).toMatchObject({
@@ -112,6 +115,7 @@ test('Save PNG downloads the selected shot boundary at full resolution', async (
     expect(frame.suggestedFilename()).toBe(`first-1-01-${suffix}.png`)
     const png = await buffer(await frame.createReadStream())
     expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a')
+    expect(png.includes(Buffer.from('iTXtCopyright\0\0\0\0\0' + credit))).toBe(true)
     const image = await loadImage(png)
     expect([image.width, image.height]).toEqual([768, 512])
     // Compare decoded pixels, regardless of the PNG encoder's compression.
@@ -143,6 +147,32 @@ test('a failed image cannot be approved or saved until the retry succeeds', asyn
 test.describe('mobile scene review', () => {
   test.use({isMobile:true, hasTouch:true, viewport:{width:360, height:780}})
 
+  test('the original filmstrip continues through the new rounds to shot 996', async ({page}) => {
+    const oldLast = lineup[53], next = lineup[54], last = lineup.at(-1)
+    await page.goto('/#scenes/' + oldLast + '/' + story(oldLast).length)
+    await button(page, 'Next shot').tap()
+    await expect(choose(page)).toHaveValue(next)
+    await expect(preview(page)).toHaveAttribute('data-ready', 'true')
+    const strip = page.getByRole('group', {name:'Shots in this play'})
+    await expect(strip.getByRole('button')).toHaveCount(4)
+    await button(strip, 'Shot 3, In-between 2 of 2, Pending').tap()
+    await expect(preview(page)).toHaveAttribute('data-ready', 'true')
+    await notes(page).fill('Check the second insert')
+    await radio(page, 'Ready').check()
+    await page.reload()
+    await expect(choose(page)).toHaveValue(next)
+    await expect(notes(page)).toHaveValue('Check the second insert')
+    await expect(radio(page, 'Ready')).toBeChecked()
+    await expect(page.getByText('1/996 shots ready', {exact:true})).toBeVisible()
+    await choose(page).selectOption(last)
+    await button(strip, 'Shot 4, Key frame 2, Pending').tap()
+    await expect(preview(page)).toHaveAttribute('data-ready', 'true')
+    await expect(notes(page)).toHaveValue('')
+    await expect(button(page, 'Next shot')).toBeDisabled()
+    await expect(page.locator('.shot-index')).toHaveText('Shot 4 of 4')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  })
+
   test('long filmstrips reveal the selected key frame or in-between on navigation', async ({page}) => {
     await page.addInitScript(key => {
       localStorage.setItem(key, JSON.stringify({
@@ -160,7 +190,7 @@ test.describe('mobile scene review', () => {
     await expect(strip.getByRole('button')).toHaveCount(16)
     await expect(current).toHaveAccessibleName('Shot 15, In-between 2 of 2, Pending')
     await expect(page.getByText('In-between 2 of 2', {exact:true})).toBeVisible()
-    await expect(page.getByText('0/492 shots ready', {exact:true})).toBeVisible()
+    await expect(page.getByText('0/996 shots ready', {exact:true})).toBeVisible()
     await expect(notes(page)).toHaveValue('')
     expect(await fullyVisible()).toBe(true)
 

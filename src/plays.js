@@ -1,3 +1,6 @@
+import {callsRounds} from './academy/calls.js'
+import {plateRounds} from './academy/plate.js'
+import {crewRounds} from './academy/crew.js'
 import { diamondLessons } from './diamond-lessons.js'
 import { plateLessons, plateEdgeLessons } from './plate-lessons.js'
 import { homeLessons } from './home-lessons.js'
@@ -267,5 +270,6 @@ export const rounds = [
   {name: 'Fundamentals', plays: fundamentals},
   {name: 'Game situations', plays: [...diamondLessons, ...plateLessons]},
   {name: 'At home plate', plays: [...homeLessons, ...plateEdgeLessons]},
+  ...callsRounds, ...plateRounds, ...crewRounds,
 ]
 export const plays = rounds.flatMap(round=>round.plays)

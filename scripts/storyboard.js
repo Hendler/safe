@@ -1,3 +1,5 @@
+import {credit} from '../src/film/credit.js'
+
 // Plain links also work when this gallery is opened directly from disk.
 const text = s => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 function frame(path, label, time) {
@@ -12,6 +14,7 @@ export function gallery(plays) {
 <style>
   *{box-sizing:border-box}body{background:#0b1627;color:#fafafa;max-width:1140px;margin:auto;padding:24px;font:16px/1.45 system-ui}
   h1,h2,p{margin:0 0 .5em}h2{font-size:1.3rem}a{color:inherit}p{max-width:70ch;color:#becde2}
+  .credit{font-size:.9rem;overflow-wrap:anywhere}
   nav{display:flex;flex-wrap:wrap;gap:6px;margin:20px 0}nav a{background:#22344e;padding:8px 12px;border-radius:6px;text-decoration:none}
   section{padding:24px 0;border-top:1px solid #34455c}section>a{float:right}section p{font-size:.95rem}
   .strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:16px}
@@ -21,7 +24,8 @@ export function gallery(plays) {
 </style>
 <header id="top"><h1>Safe · Replay frames</h1>
 <p>${plays.length} plays · Six seconds each · 768 × 512 PNG</p>
-<p>Open either side of a shot to view the full image. Use matching camera angles for motion between stills. Keep cuts between different views.</p>
+<p>Open either side of a shot to view the full image.</p>
+<p class="credit">${text(credit).replace(/https:\/\/\S+/g, url => `<a href="${url}">${url}</a>`)}</p>
 <a href="manifest.json">Shot timings and filenames</a></header>
 <nav>${plays.map(p=>`<a href="#${p.id}">${p.id}</a>`).join('')}</nav>
 ${plays.map(({id,title,setup,shots})=>`<section id="${id}">

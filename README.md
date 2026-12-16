@@ -1,6 +1,6 @@
 # Safe
 
-Practice umpire calls for Little League Baseball Majors regular-season games. This independent training aid has 54 animated plays across 18 topics. Each topic has three variations. The rulings link to Little League guidance. Check local rules for other divisions and tournaments.
+Practice umpire calls for Little League Baseball Majors regular-season games. This independent training aid has 180 animated plays across 60 topics. Each topic has three variations. The rulings link to Little League guidance. Check local rules for other divisions and tournaments.
 
 Choose a round or topic from **All topics**. Each round has 18 plays, with a new situation on every turn through the six topics.
 
@@ -9,8 +9,23 @@ Choose a round or topic from **All topics**. Each round has 18 plays, with a new
 | 1 · Fundamentals | Plays at first, tags at second, fair or foul, catches, uncaught third strikes, infield flies |
 | 2 · Game situations | Tagging up, force plays, scoring runs, strike zone, hit by pitch, two-strike contact |
 | 3 · At home plate | Batted balls off the plate, tags at home, batter’s box, missed-plate appeals, securing strike three, catcher’s interference |
+| 4 · Interference and obstruction | Runner hit by ball, blocked plate, batter interference, running lane, umpire interference, obstruction |
+| 5 · Majors rules | Early departures, headfirst slides, illegal deliveries, pitch limits, mandatory play, equipment |
+| 6 · Ball status | Overthrows, wild pitches, umpire contact, detached equipment, spectators, time |
+| 7 · Plate decisions | Checked swings, bunts, strike height, double contact, batted ball hitting batter, unusual catches |
+| 8 · Baserunning | Shared bases, passing, abandonment, path deviations, missed bases, rundowns |
+| 9 · Game management | Lineup order, counts, disputes, conduct, weather and injury, pregame |
+| 10 · Mechanics | Plate and base positioning, angles, signals, partner communication, timing |
 
-The force play examples and the force exception for scoring use the official Spanish edition of the Little League Baseball rulebook. All lesson text is in English.
+Several references marked ES open a specific page of the 2022 official Spanish baseball rulebook. Lessons are written in English. Check the [current rulebooks and updates](https://www.littleleague.org/playing-rules/) for the season and division in use.
+
+## Exams and field practice
+
+**Exams** keeps separate browser records for three activities. The 25-call assessment samples every round, allows one replay per call and gives immediate feedback. Pass with 20 correct. The 60-call final samples each topic once, includes critical safety questions and holds feedback until submission. Passing requires 54 correct, at least 5 of 6 in every round and no safety misses. Afterward, review the rulings and the annotated plays.
+
+The six-inning game follows one decision in each half inning, with the other action summarized. The correct result updates the score regardless of the learner’s answer. The last play ties together an uncaught third strike, a force and an apparent winning run. After passing the final, completing the game and recording on-field practice with a mentor, learners can download a personalized SVG record. The name is used only in the download.
+
+These are SAFE's own training goals. This client-only self-assessment has no proctor or identity check. Answers and results can be inspected or changed locally. See [Little League umpire training](https://www.littleleague.org/help-center/what-is-the-criteria-for-becoming-a-certified-little-league-umpire/) and [local volunteer requirements](https://www.littleleague.org/volunteer/).
 
 ## Run locally
 
@@ -27,13 +42,13 @@ Run `npm run build` for GitHub Pages. After the build, open the project’s `ind
 
 Pick a variation from the play library. Use the scrubber, expanded view and quarter-speed playback to isolate the decision. Each answer replays the scene with highlights. Reduced-motion mode starts on the deciding frame. Use **Save SVG** after a call to download a self-contained, looping illustration with the ruling. Open it in a browser or embed it as an image. Some slide apps only display a still frame.
 
-The question bank in `src/plays.js` groups the original plays with the three `*-lessons.js` modules. Keep IDs stable because saved responses refer to them. Browsers with a complete original session resume at the first new round. Individual topic sessions keep their place.
+The question bank in `src/plays.js` groups the original plays and three `*-lessons.js` modules with the lesson banks in `src/academy/`. Keep IDs stable because saved responses refer to them. Browsers with a complete original session resume at the first new round. Individual topic sessions keep their place.
 
 ## Photo replays
 
-Each of the 54 plays opens with a six-second sequence of AI-generated baseball stills. The players change pose at cuts. Canvas draws the baseball along timed paths, moves the camera and adds review highlights after an answer. Scenarios reuse views of the same action. Compare the score, contact order and ball position across variations. No game footage, video generation service or account is required.
+Each of the 180 plays opens with a six-second sequence of AI-generated baseball stills. The players change pose at cuts. Canvas draws the baseball along timed paths, moves the camera and adds review highlights after an answer. Scenarios reuse views of the same action. Compare the score, contact order and ball position across variations. No game footage, video generation service or account is required.
 
-Each of the 146 transitions between the original 200 shots now has two intermediate poses. The resulting 492 shots draw on 207 distinct stills from 53 WebP sheets. The web player fetches the sheets needed for the current play. The standalone file embeds all of them. A photo load failure switches to 3D or a diagram.
+The first 54 plays contain 492 shots. Each of the 126 new plays uses three contextual photographs and an animated decision diagram. These 996 shots share 67 WebP sheets. Each original transition has two intermediate frames. The photos establish context and can be shared across variations. The written situation and diagram specify the exact sequence for the ruling. Field routes, pitch locations, contact points and event sequences are drawn by the same code in the player and exported SVGs. The web player fetches the sheets needed for the current play. The standalone file embeds all of them. A photo load failure switches to 3D or a diagram.
 
 ### Ball size and motion
 
@@ -45,7 +60,7 @@ In `src/film/motion.js`, image position and apparent radius at release and conta
 
 Open **Scenes** to start with the current practice play, or go directly to a shot using a fragment like `#scenes/first-1/3`. Pick a play or a thumbnail. **Start** and **End** show the clean images on either side of the selected shot. Drag the slider to check the ball path, or use **Save PNG** for the displayed frame. **Next shot** continues through the whole course.
 
-Mark each shot **Pending**, **Needs work** or **Ready** and add notes. The counters let you revisit pending or flagged shots. Reviews stay in this browser, separate from practice progress. **Export review** downloads the decisions, notes, timestamps and filenames for all 54 plays as JSON. No action in this screen generates video or sends images or notes to a service.
+Mark each shot **Pending**, **Needs work** or **Ready** and add notes. The counters let you revisit pending or flagged shots. Reviews stay in this browser, separate from practice progress. **Export review** downloads the decisions, notes, timestamps and filenames for all 180 plays as JSON. No action in this screen generates video or sends images or notes to a service.
 
 After replacing a WebP sheet, run `node scripts/photo-versions.js` to refresh its fingerprint. Changing a photograph, shot definition or cut time returns affected reviews to Pending and keeps their notes.
 
@@ -57,7 +72,7 @@ npm run export:frames
 npm run export:frames -- first-1 first-2 first-3
 ```
 
-Open `test-results/frames/index.html` to review the shots side by side. Each pair links to full 768 × 512 PNGs with the ball in place. A full export writes 984 PNGs. The export removes score graphics, captions, strike zones and review marks. Each run replaces the gallery and manifest for the selected plays. Copy anything you want to keep before running Playwright, which clears its results directory.
+Open `test-results/frames/index.html` to review the shots side by side. Each pair links to full 768 × 512 PNGs with the ball in place. A full export writes 1,992 PNGs. It keeps the decision diagrams and removes the review marks. PNG metadata carries the content credit. Each run replaces the gallery and manifest for the selected plays. Copy anything you want to keep before running Playwright, which clears its results directory.
 
 `test-results/frames/manifest.json` records each play ID, situation, cue, first and last frame paths and an ordered shot list. Each shot has a start time, end time and both frame paths. Use the exit and entry frames to inspect the contact order across cuts, especially between home and second on a time play. This command runs locally and sends nothing to an external service.
 
@@ -65,7 +80,9 @@ Open `test-results/frames/index.html` to review the shots side by side. Each pai
 
 ## 3D plays
 
-Choose **Practice settings → 3D motion** for continuous movement with Three.js and WebGL 2. **Diagram** selects the lightweight SVG view. Playback switches to diagrams if WebGL cannot create a context, loses it or cannot decode the field textures. Downloadable teaching clips always use the illustrations in `src/art/`.
+For rounds 1–3, choose **Practice settings → 3D motion** for continuous movement with Three.js and WebGL 2. **Diagram** selects the lightweight SVG view. Playback switches to diagrams if WebGL cannot create a context, loses it or cannot decode the field textures. Downloadable teaching clips always use the illustrations in `src/art/`.
+
+Rounds 4–10 use their photo sequences when 3D is selected, and fall back directly to the matching diagram if a sheet fails.
 
 The 3D player and equipment meshes are built from custom geometry, with procedural body poses and two-bone inverse kinematics. The photoreal field backdrops and infield surface are original AI-generated textures embedded in the build. Players remain modeled game characters. The animation uses authored timing, without motion capture.
 
@@ -100,3 +117,10 @@ npm run test:e2e
 ```
 
 The workflow builds and tests PRs. Pushes to main, including merges, deploy the verified dist directory to GitHub Pages. Select **GitHub Actions** as the [Pages publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site). Only the deployment job has Pages write permission. After deployment, a mobile Chrome check visits the public URL, verifies the revision and exercises an answer, replay and scene preview.
+
+
+## Licenses
+
+The software uses [GNU AGPL version 3 only](LICENSE). The original educational content, visual assets and [terms of use](TERMS.md) are offered under [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/), to the extent the contributors hold rights. Share unchanged materials noncommercially with credit. These content conditions do not apply to code. The app is free to use and supplied without warranty. Third-party works retain their own licenses. Little League names and linked publications belong to their owners.
+
+The build includes both license notices. On GitHub Actions, the footer source link is pinned to the built revision. If you deploy a modification, publish its complete corresponding source and update the source link in `src/terms.js`.

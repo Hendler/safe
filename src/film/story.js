@@ -1,3 +1,5 @@
+import {byId} from '../game.js'
+import {academyFrames,academyPair} from '../academy/photos.js'
 import { pitches } from './pitches.js'
 import { defense } from './defense.js'
 import { infield } from './infield.js'
@@ -9,10 +11,12 @@ import { motion, ballAt } from './motion.js'
 import { expand } from './timeline.js'
 
 export function originals(id) {
+  if(byId.get(id)?.beats) return academyFrames(byId.get(id))
   return pitches(id) ?? defense(id) ?? infield(id)
 }
 
 function between(id,index,shot,next) {
+  if(byId.get(id)?.beats) return academyPair(byId.get(id))
   return midBatting(id,index) ?? midRuns(id,index,shot,next) ??
     midDefense(id,index,shot,next) ?? midPitches(id,index,shot,next)
 }

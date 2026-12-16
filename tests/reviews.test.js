@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
-import {lineup, storageKey} from '../src/game.js'
+import {byId, lineup, storageKey} from '../src/game.js'
 import {originals, story} from '../src/film/story.js'
 import {photoVersions} from '../src/film/photo-versions.js'
 import {reviewKey, restoreReviews, getReview, updateReview, reviewSummary, reviewReport} from '../src/film/reviews.js'
@@ -25,7 +25,7 @@ test('reviews are per shot, separate from practice and survive storage round tri
 
 test('original review notes follow the key frames and never appear on inserts', () => {
   const legacy = {}
-  for (const id of lineup) {
+  for (const id of lineup.filter(id => !byId.get(id).beats)) {
     const sequence = originals(id)
     sequence.forEach((shot, index) => {
       const key = `${id}:${index}`
@@ -38,8 +38,13 @@ test('original review notes follow the key frames and never appear on inserts', 
   assert.equal(Object.keys(legacy).length, 200)
   const reviews = restoreReviews(JSON.stringify(legacy))
   const {plays, summary} = reviewReport(reviews)
-  assert.equal(summary.total, 492)
+  assert.equal(summary.total, 996)
   for (const {id, shots} of plays) {
+    if (byId.get(id).beats) {
+      assert.deepEqual(reviewSummary(reviews, id), {total:4, ready:0, revise:0, pending:4})
+      assert.ok(shots.every(shot => !shot.note), id)
+      continue
+    }
     const ending = originals(id).at(-1)
     for (const [index, {note, status}] of shots.entries()) {
       if (index % 3) {
@@ -60,6 +65,20 @@ test('original review notes follow the key frames and never appear on inserts', 
   assert.deepEqual(getReview(loaded, 'first-1', 1), {status:'ready', note:'Transfer'})
   assert.deepEqual(getReview(loaded, 'first-1', 2), {status:'revise', note:'Hand'})
   assert.deepEqual(getReview(loaded, 'first-1', 3), {status:'pending', note:'first-1:1'})
+})
+
+test('existing reviews survive all 504 new shots being marked and saved', () => {
+  const reviews = {}
+  for (const id of lineup) {
+    story(id).forEach((_, i) => updateReview(reviews, id, i, {
+      status:byId.get(id).beats ? 'revise' : 'ready', note:id + '/' + i,
+    }))
+  }
+  const saved = restoreReviews(JSON.stringify(reviews))
+  assert.deepEqual(reviewSummary(saved), {total:996, ready:492, revise:504, pending:0})
+  for (const id of lineup) {
+    story(id).forEach((_, i) => assert.equal(getReview(saved, id, i).note, id + '/' + i))
+  }
 })
 
 test('editing only the outgoing cut or ball track reopens the affected shot', () => {
@@ -101,7 +120,7 @@ test('review report follows export order with contiguous six-second cuts and cle
   const reviews = {}
   updateReview(reviews, 'first-1', 1, {status:'revise', note:'Glove'})
   const {plays, summary} = JSON.parse(JSON.stringify(reviewReport(reviews)))
-  assert.equal(plays.length, 54)
+  assert.equal(plays.length, 180)
   assert.deepEqual(plays.map(play => play.id), lineup)
   const total = plays.reduce((n, play) => n + play.shots.length, 0)
   assert.deepEqual(summary, {total, pending:total-1, ready:0, revise:1})
