@@ -1,0 +1,20 @@
+// Pack the production build for local review or a classroom without Wi-Fi.
+import { readFileSync, writeFileSync } from 'node:fs'
+import { dirname,join } from 'node:path'
+
+const read=file=>readFileSync(file,'utf8')
+const data=(path,type)=>'data:'+type+';base64,'+readFileSync(path).toString('base64')
+const licenses=['inter','montserrat'].map(font=>read('node_modules/@fontsource/'+font+'/LICENSE')).join('\n')
+const inline=read('dist/index.html')
+  .replace(/<link rel="icon"[^>]*href="([^"]+)"[^>]*>/,(_,path)=>`<link rel="icon" href="${data(join('dist',path),'image/svg+xml')}">`)
+  .replace(/<script [^>]*src="([^"]+)"[^>]*><\/script>/,(_,path)=>
+    '<script type="module">'+read(join('dist',path)).replace(/<\/script/gi,'<\\/script')+'</script>')
+  .replace(/<link [^>]*href="([^"]+\.css)"[^>]*>/,(_,path)=>{
+    const file=join('dist',path)
+    return '<style>'+read(file).replace(/url\(["']?([^)"']+\.(woff2?))["']?\)/g,(_,url,ext)=>
+      'url('+data(join(dirname(file),url),'font/'+ext)+')')+'</style>'
+  })
+  .replace('</head>',()=>'<script type="text/plain" id="font-licenses">'+licenses+'</script></head>')
+if (/<script [^>]*src=|<link [^>]*href="(?!data:)/.test(inline)) throw Error('Unexpected build assets')
+writeFileSync('dist/safe.html',inline)
+writeFileSync('dist/font-licenses.txt',licenses)

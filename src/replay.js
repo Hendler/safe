@@ -1,0 +1,149 @@
+import {scene,drawing,camera,situation,playTime} from './art/scene.js'
+import {icon} from './icons.js'
+import {speeds} from './game.js'
+
+const duration = 4000
+const contactTime = {'first-1':.69,'first-2':.83,'first-3':.69,'catch-1':.51,'catch-2':.78,'catch-3':.51}
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+const button = (action,label,symbol) => `<button type="button" data-video="${action}" aria-label="${label}" title="${label}">${icon(symbol)}</button>`
+export const speedOptions = speed => speeds.map(n=>`<option value="${n}" ${n===speed?'selected':''}>${n}×</option>`).join('')
+
+let context
+export function enableAudio() {
+  if (!window.AudioContext) return
+  try {
+    context ??= new AudioContext()
+    if (context.state==='suspended') context.resume().catch(()=>{})
+  } catch { /* Audio can be unavailable in embedded browsers. */ }
+}
+function note(hz,time,length,wave='sine',volume=.07) {
+  if (!context || context.state!=='running') return
+  const start=context.currentTime+time
+  const sound=context.createOscillator(), gain=context.createGain()
+  sound.type=wave
+  sound.frequency.value=hz
+  gain.gain.setValueAtTime(volume,start)
+  gain.gain.exponentialRampToValueAtTime(.001,start+length)
+  sound.connect(gain).connect(context.destination)
+  sound.start(start)
+  sound.stop(start+length)
+}
+export function chime(correct) {
+  enableAudio()
+  note(correct?523:330,0,.2)
+  note(correct?784:247,.1,.3)
+}
+
+function scoreBug(id) {
+  const {outs,runners:count}=situation(id)
+  return `<div class="bug" aria-label="${outs} out, ${['bases empty','runner on first','runners on first and second','bases loaded'][count]}">
+    <div class="bases" aria-hidden="true">${[1,2,3].map(n=>`<i class="${count>=n?'occupied':''}"></i>`).join('')}</div>
+    <span>${outs} OUT${outs===2?'S':''}</span></div>`
+}
+
+export function mountReplay(host,play,state,explained,save) {
+  const {id}=play
+  const end=playTime(id,1)
+  const startAuto=!reduced.matches && (state.autoplay || explained)
+  host.innerHTML=`<div role="img" aria-label="${play.setup}">${drawing(id,startAuto?0:end)}</div>
+    ${scoreBug(id)}
+    ${explained?`<div class="replay-label">Replay</div><div class="cue ${id.startsWith('fly')?'low':''}" hidden>${play.cue}</div>`:''}
+    <div class="controls">
+      ${button('toggle','Play','play')}
+      ${button('replay','Replay from start','repeat')}
+      <input class="timeline" type="range" min="0" max="4000" value="0" step="10" aria-label="Play position">
+      <span class="clock"></span>
+      <label class="speed"><span></span>${icon('down',14)}<select aria-label="Playback speed">${speedOptions(state.speed)}</select></label>
+      ${button('expand','Expand animation','fullscreen')}
+    </div>`
+  const get=s=>host.querySelector(s)
+  const field=get('.field'), action=get('.action'), toggle=get('[data-video=toggle]'), expand=get('[data-video=expand]')
+  const timeline=get('.timeline'), clock=get('.clock'), speed=get('.speed select'), cue=get('.cue')
+  const events=new AbortController()
+  const options={signal:events.signal}
+  let running=false,frame=0,elapsed=0,last=0,expanded=false
+  const contact=contactTime[id]??(id.startsWith('third')?.79:2)
+  function draw(ms,audible=false) {
+    const prev=elapsed
+    elapsed=Math.min(duration,Math.max(0,ms))
+    // Ease into slow motion approaching the call.
+    const fraction=elapsed/duration
+    const t=playTime(id,fraction)
+    const previous=prev/duration
+    if (audible && state.sound && t>=contact && playTime(id,previous)<contact) {
+      note(124,0,.09,'triangle',.35)
+      note(352,0,.05,'triangle',.19)
+    }
+    if (explained) field.setAttribute('viewBox',camera(id,t))
+    action.innerHTML=scene(id,t,explained)
+    timeline.value=elapsed
+    timeline.style.setProperty('--at',fraction*100+'%')
+    clock.textContent=`0:0${Math.floor(elapsed/1000)} / 0:04`
+    timeline.setAttribute('aria-valuetext',`${(elapsed/1000).toFixed(1)} of 4 seconds`)
+    if (cue) {
+      cue.hidden=t<(id.startsWith('first')?.65:id==='tag-3'?.8:.58)
+      get('.replay-label').hidden=!cue.hidden
+      get('.bug').classList.toggle('hot',!cue.hidden && /^(third|fly)/.test(id))
+    }
+  }
+  function tick(now) {
+    if (!running) return
+    draw(elapsed+Math.max(0,now-last)*state.speed,true)
+    last=now
+    if (elapsed>=duration) setRunning(false)
+    else frame=requestAnimationFrame(tick)
+  }
+  function label(btn,text,symbol) {
+    btn.title=text
+    btn.setAttribute('aria-label',text)
+    btn.innerHTML=icon(symbol)
+  }
+  function setRunning(yes) {
+    cancelAnimationFrame(frame)
+    running=yes
+    label(toggle,yes?'Pause':'Play',yes?'pause':'play')
+    if (!yes) return
+    if (elapsed>=duration) draw(0)
+    last=performance.now()
+    frame=requestAnimationFrame(tick)
+  }
+  function setExpanded(on) {
+    expanded=on
+    host.classList.toggle('expanded',on)
+    document.body.classList.toggle('cinema',on)
+    label(expand,on?'Exit expanded view':'Expand animation',on?'shrink':'fullscreen')
+    for(const part of document.querySelectorAll('header,main > :not(.workspace),.call-card')) part.inert=on
+    if (on) expand.focus()
+  }
+  get('.speed span').textContent=state.speed+'×'
+  speed.addEventListener('change',()=>{
+    state.speed=Number(speed.value)
+    get('.speed span').textContent=state.speed+'×'
+    save()
+  })
+  toggle.onclick=()=>setRunning(!running)
+  get('.field').onclick=()=>setRunning(!running)
+  get('[data-video=replay]').onclick=()=>{ draw(0); setRunning(true) }
+  expand.onclick=()=>setExpanded(!expanded)
+  timeline.oninput=()=>{
+    const ms=Number(timeline.value)
+    setRunning(false)
+    draw(ms)
+  }
+  document.addEventListener('keydown',event=>{
+    if (event.key==='Escape' && expanded) setExpanded(false)
+    if (event.target!==document.body || event.metaKey || event.altKey || event.ctrlKey) return
+    if (event.code==='Space') { event.preventDefault(); setRunning(!running) }
+  },options)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden) setRunning(false)},options)
+  reduced.addEventListener('change',()=>{
+    if (reduced.matches) { setRunning(false); draw(duration) }
+  },options)
+  draw(startAuto?0:duration)
+  setRunning(startAuto)
+  return ()=>{
+    events.abort()
+    cancelAnimationFrame(frame)
+    if(expanded) setExpanded(false)
+  }
+}
