@@ -44,10 +44,14 @@ Run `npm run build` for GitHub Pages. After the build, open the project’s `ind
 
 After completing a full practice round or the entire course, learners can give a one-time $5, $10 or $20 tip, or choose a sponsorship of $50 or more. Dismissal persists in the browser. The collapsed **Support SAFE** section on **Progress** remains available. No checkout links appear unless the full set is configured. No Stripe scripts, secret keys, webhooks or app accounts are needed on Pages.
 
+The Hendler/safe Pages build uses the four [public checkout URLs](.github/stripe-links.json). Local builds and forks have no default links. Set the repository variable `SAFE_STRIPE_LINKS` to `off` and rebuild to hide support, or supply a complete JSON object to override the file. Clearing the variable restores the file. Deactivate old links in Stripe to stop accepting payments from previously downloaded copies.
+
+If you need to create a new set of links, follow these steps.
+
 1. With the [Stripe CLI](https://docs.stripe.com/stripe-cli), run `stripe login` and check the receiving account with `stripe whoami`. Run `node scripts/setup-stripe.js` for an offline preview. The helper uses the CLI’s login. Keep Stripe API keys out of this repository and GitHub Actions.
 2. Run `node scripts/setup-stripe.js --test` to create or reuse sandbox links. To inspect them locally, run `SAFE_STRIPE_LINKS="$(node scripts/setup-stripe.js --test)" npm run dev -- --mode stripe-test`. Use **Progress** to check each destination, the sponsor minimum and the two optional fields. The production build rejects test links.
 3. Run `node scripts/setup-stripe.js --live` to create or reuse live [Payment Links](https://docs.stripe.com/payment-links/create). This prints one public JSON object mapping 5, 10, 20 and 50 to four distinct checkout URLs. Check them in Stripe before publishing.
-4. Save only that JSON output in the GitHub Actions **repository variable** `SAFE_STRIPE_LINKS`. Run the Pages workflow on main or merge the change to deploy it. Remove the variable and rebuild to hide checkout. Deactivate links in Stripe to stop accepting payments from old copies as well.
+4. Save only that JSON output in the GitHub Actions **repository variable** `SAFE_STRIPE_LINKS`. Run the Pages workflow on main or merge the change to deploy it.
 
 ### Sponsor credits
 

@@ -1,3 +1,13 @@
+import {readFileSync} from 'node:fs'
+
+// Only the owner's Pages build gets the checked-in public URLs by default.
+export function pagesStripeLinks({SAFE_PAGES_REPOSITORY, SAFE_STRIPE_LINKS}) {
+  const override=SAFE_STRIPE_LINKS?.trim()
+  if(override==='off')return ''
+  if(override || SAFE_PAGES_REPOSITORY!=='Hendler/safe')return override
+  return readFileSync(new URL('../.github/stripe-links.json',import.meta.url),'utf8')
+}
+
 // Parse only on the build machine. A bad variable should fail before any
 // assets are published, without printing the supplied value to CI logs.
 export function stripeTags(raw, test=false) {

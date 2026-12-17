@@ -28,6 +28,7 @@ jobs:
       - run: npm test
       - run: npm run build
         env:
+          SAFE_PAGES_REPOSITORY: ${{ github.repository }}
           SAFE_STRIPE_LINKS: ${{ vars.SAFE_STRIPE_LINKS }}
           VITE_SOURCE_SHA: ${{ github.sha }}
       - name: Stamp the deployed page with the tested revision
@@ -73,4 +74,6 @@ jobs:
       - name: Check the published revision, quiz and scene viewer on mobile
         run: node scripts/verify-live.js
         env:
+          SAFE_PAGES_REPOSITORY: ${{ github.repository }}
+          SAFE_STRIPE_LINKS: ${{ vars.SAFE_STRIPE_LINKS }}
           SITE_URL: ${{ needs.deploy.outputs.page_url }}
