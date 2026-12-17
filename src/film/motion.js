@@ -48,15 +48,20 @@ export function motion(id,shot) {
   const air=(seconds,end=1,pocket,spin=.42)=>({
     flights:[[0,end,seconds,spin]],pocket,
   })
+  // Side view, 254 pixels in the first half, 203 to the low mitt, then a hold.
+  if(id==='check-2') return shot.at===0?air(.030):air(.024,.8,.8)
+  if(id==='signals-2') return {flights:[[0,.48,.042],[.56,.88,.019]],pocket:.88}
   if(sheet==='infield' && cell===0) return {
     flights:[[0,.3,.095],[.3,.8,.265]],floor:443,pocket:.8,
   }
   if(sheet==='infield' && cell===1) return air(.041)
-  if(sheet==='first') {
-    if(cell===0) return air(.045)
-    if(shot.at<.69) return air(id==='first-3' ? .039 : .02)
-    if(cell===2) return air(.043,.26)
-    return cell===3?air(.027,.42,.42):air(.045,.44,.44)
+  // Split the physical flight at each cut in proportion to replay time.
+  // Each first-base play now uses several sheets for the same camera.
+  if(id.startsWith('first-')) {
+    const [seconds,freeze]=id==='first-3'?[.111,.42]:id==='first-2'?[.108,.26]:[.110,.44]
+    const rate=seconds/(.69-.35+.31*freeze)
+    if(shot.at<.69) return air(rate*.17)
+    return air(rate*.31*freeze,freeze,id==='first-2'?undefined:freeze)
   }
   if(sheet==='swing') {
     if(cell===0) return air(.018)

@@ -16,7 +16,7 @@ test('every original cut keeps its timing and gains two different in-between pos
   for (const id of lineup) {
     const base = originals(id), shots = story(id)
     const counts = byId.get(id).beats ? academy : original
-    if (counts === academy) assert.equal(base.length, 2, id)
+    if (counts === academy) assert.equal(base.length, ['check-2', 'illegal-2'].includes(id) ? 3 : 2, id)
     assert.equal(shots.length, 3 * base.length - 2, id)
     for (const [index, shot] of base.entries()) {
       const [a, b, c, d] = shots.slice(3 * index)
@@ -41,7 +41,7 @@ test('every original cut keeps its timing and gains two different in-between pos
     }
   }
   assert.deepEqual(original, {anchors:200, added:292})
-  assert.deepEqual(academy, {anchors:252, added:252})
+  assert.deepEqual(academy, {anchors:254, added:256})
 })
 
 test('same-camera inserts preserve the position, scale and spin of the continuous track', () => {

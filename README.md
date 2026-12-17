@@ -4,6 +4,8 @@ Practice umpire calls for Little League Baseball Majors regular-season games. Th
 
 Choose a round or topic from **All topics**. Each round has 18 plays, with a new situation on every turn through the six topics.
 
+Open **Play library → Courses** to see all ten rounds and your scorecard progress. Expand one round or use **Expand all** to browse all 60 topics. Tap a topic to practice it, a number to open a particular variation, or the round button to pick up at the first unanswered play. Browsing courses keeps your existing calls.
+
 | Round | Lessons |
 | --- | --- |
 | 1 · Fundamentals | Plays at first, tags at second, fair or foul, catches, uncaught third strikes, infield flies |
@@ -38,6 +40,19 @@ npm run dev
 
 Run `npm run build` for GitHub Pages. After the build, open the project’s `index.html` directly, copy `dist/safe.html` for offline use, or run `npm run preview` for the production site. The app needs no backend, account or remote assets. Saved calls, attempts, bookmarks and preferences use local storage. Browsers may restrict storage for local files or private sessions. In that case the app keeps progress in memory for the visit.
 
+## Optional Stripe support
+
+After completing a full practice round or the entire course, learners can give a one-time $5, $10 or $20 tip, or choose a sponsorship of $50 or more. Dismissal persists in the browser. The collapsed **Support SAFE** section on **Progress** remains available. No checkout links appear unless the full set is configured. No Stripe scripts, secret keys, webhooks or app accounts are needed on Pages.
+
+1. With the [Stripe CLI](https://docs.stripe.com/stripe-cli), run `stripe login` and check the receiving account with `stripe whoami`. Run `node scripts/setup-stripe.js` for an offline preview. The helper uses the CLI’s login. Keep Stripe API keys out of this repository and GitHub Actions.
+2. Run `node scripts/setup-stripe.js --test` to create or reuse sandbox links. To inspect them locally, run `SAFE_STRIPE_LINKS="$(node scripts/setup-stripe.js --test)" npm run dev -- --mode stripe-test`. Use **Progress** to check each destination, the sponsor minimum and the two optional fields. The production build rejects test links.
+3. Run `node scripts/setup-stripe.js --live` to create or reuse live [Payment Links](https://docs.stripe.com/payment-links/create). This prints one public JSON object mapping 5, 10, 20 and 50 to four distinct checkout URLs. Check them in Stripe before publishing.
+4. Save only that JSON output in the GitHub Actions **repository variable** `SAFE_STRIPE_LINKS`. Run the Pages workflow on main or merge the change to deploy it. Remove the variable and rebuild to hide checkout. Deactivate links in Stripe to stop accepting payments from old copies as well.
+
+### Sponsor credits
+
+The $50+ checkout lets a sponsor choose a higher one-time amount. Check successful payments and their [custom fields](https://docs.stripe.com/payment-links/customize) in the Stripe Dashboard. For a paid sponsorship of at least US$50, review the optional `feature` request. Implementation is not guaranteed. When `recognition` is `contact`, confirm the desired public name by email before adding it as a string to `src/sponsors.json` and redeploying. Blank or anonymous selections stay private. Never commit payment records, email addresses, request text or billing names. This manual step keeps payment verification off the client.
+
 ## Teach a play
 
 Pick a variation from the play library. Use the scrubber, expanded view and quarter-speed playback to isolate the decision. Each answer replays the scene with highlights. Reduced-motion mode starts on the deciding frame. Use **Save SVG** after a call to download a self-contained, looping illustration with the ruling. Open it in a browser or embed it as an image. Some slide apps only display a still frame.
@@ -48,7 +63,7 @@ The question bank in `src/plays.js` groups the original plays and three `*-lesso
 
 Each of the 180 plays opens with a six-second sequence of AI-generated baseball stills. The players change pose at cuts. Canvas draws the baseball along timed paths, moves the camera and adds review highlights after an answer. Scenarios reuse views of the same action. Compare the score, contact order and ball position across variations. No game footage, video generation service or account is required.
 
-The first 54 plays contain 492 shots. Each of the 126 new plays uses three contextual photographs and an animated decision diagram. These 996 shots share 67 WebP sheets. Each original transition has two intermediate frames. The photos establish context and can be shared across variations. The written situation and diagram specify the exact sequence for the ruling. Field routes, pitch locations, contact points and event sequences are drawn by the same code in the player and exported SVGs. The web player fetches the sheets needed for the current play. The standalone file embeds all of them. A photo load failure switches to 3D or a diagram.
+The first 54 plays contain 492 shots. Each of the other 126 plays uses three photographs followed by an animated decision diagram, with six photographs for the checked low pitch and the interrupted delivery. The 1,002 shots use 70 WebP sheets. Each original transition has two intermediate frames. The photos establish context and can be shared across variations. The written situation and diagram specify the exact sequence for the ruling. Field routes, pitch locations, contact points and event sequences are drawn by the same code in the player and exported SVGs. The web player fetches the sheets needed for the current play. The standalone file embeds all of them. A photo load failure switches to 3D or a diagram.
 
 ### Ball size and motion
 
@@ -72,7 +87,7 @@ npm run export:frames
 npm run export:frames -- first-1 first-2 first-3
 ```
 
-Open `test-results/frames/index.html` to review the shots side by side. Each pair links to full 768 × 512 PNGs with the ball in place. A full export writes 1,992 PNGs. It keeps the decision diagrams and removes the review marks. PNG metadata carries the content credit. Each run replaces the gallery and manifest for the selected plays. Copy anything you want to keep before running Playwright, which clears its results directory.
+Open `test-results/frames/index.html` to review the shots side by side. Each pair links to full 768 × 512 PNGs with the ball in place. A full export writes 2,004 PNGs. It keeps the decision diagrams and removes the review marks. PNG metadata carries the content credit. Each run replaces the gallery and manifest for the selected plays. Copy anything you want to keep before running Playwright, which clears its results directory.
 
 `test-results/frames/manifest.json` records each play ID, situation, cue, first and last frame paths and an ordered shot list. Each shot has a start time, end time and both frame paths. Use the exit and entry frames to inspect the contact order across cuts, especially between home and second on a time play. This command runs locally and sends nothing to an external service.
 

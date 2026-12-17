@@ -20,14 +20,12 @@ function firstOrSecond(id,shot,next) {
     if(shot.cell===2) return [cut('race',0,'Runner from first'),cock(.66)]
     return [pose('throw',2,{split:.47}),pose('throw',3,{split:.76})]
   }
-  if(shot.sheet==='first') {
-    if(shot.cell===0) return [pose('first',0),pose('first',1)]
-    if(next.cell===3) return [pose('stretch',2),pose('stretch',3)]
-    if(next.cell===2) return [pose('first',2),pose('first',3)]
-    // On the out, the runner's front foot must remain short all the way
-    // through the catch, even in the last two frames of the approach.
-    return [pose('plant',0),pose('stretch',1)]
-  }
+  if(shot.sheet==='first' && shot.cell===0) return [pose('first',0),pose('stretch',0)]
+  // The same airborne cleat appears at the catch on the out and one
+  // pose earlier on the safe play, just before it lands on first.
+  if(id==='first-1') return [{sheet:'first',cell:1},pose('stretch',1)]
+  if(id==='first-2') return [pose('stretch',1),pose('first',3)]
+  if(id==='first-3') return [pose('stretch',2),pose('stretch',3)]
   if(shot.cell===3) return [
     cut('plant',2,'Transfer at first',{split:.62,rings:[[462,431,51]]}),
     // The ball is already visible in the photograph.

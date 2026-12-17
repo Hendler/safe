@@ -83,7 +83,7 @@ test('every lesson has a six-second photo sequence, a seekable opening and a mar
     if(before) expect(before).not.toBe(await pixels())
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),id).toBe(true)
   }
-  expect(shots).toBe(996)
+  expect(shots).toBe(1002)
   expect(errors).toEqual([])
 })
 

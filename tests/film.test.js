@@ -1,3 +1,5 @@
+import {trackTime} from '../src/film/timeline.js'
+import {ballAt} from '../src/film/motion.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {hash} from 'node:crypto'
@@ -14,7 +16,10 @@ test('every lesson opens at zero, cuts on the exact boundary and holds the final
   for (const id of lineup) {
     const shots = story(id)
     const {beats} = byId.get(id)
-    if (beats) assert.deepEqual(shots.slice(0, 3).map(shot => shot.caption), beats, id)
+    if (beats) {
+      assert.deepEqual(beats.map((_,i) => sample(shots, i*.16).shot.caption), beats, id)
+      assert.equal(shots.at(-1).at, .48)
+    }
     assert.equal(shots?.[0]?.at, 0, id)
     assert.equal(sample(shots, -.1).local, 0, id)
     for (const [index, shot] of shots.entries()) {
@@ -146,5 +151,44 @@ test('the checked swings and bunt attempts never show a bat hitting the pitch',a
     const u=Math.min(1,Math.max(0,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy)))
     const gap=Math.hypot(x-a-u*dx,y-b-u*dy)-r-15.5
     assert.ok(gap>1,topic+' '+v+' at '+i+': '+gap)
+  }
+})
+
+test('checked swing stays back as the low pitch passes the plate and settles in the mitt', () => {
+  const shots = story('check-2')
+  assert.deepEqual(shots.slice(0,-1).map(s=>s.sheet+':'+s.cell),
+    ['ac-check:0','ac-hold:0','ac-check:1','ac-check:2','ac-hold:1','ac-check:3'])
+  let prev=Infinity, crossings=0
+  for (let ms=0;ms<2880;ms+=10) {
+    const {shot,local}=sample(shots,ms/6000)
+    const {x,y,r}=ballAt(shot,local)
+    assert.ok(x<=prev && (prev===Infinity || prev-x<3))
+    prev=x
+    if (x>=510 && x<=620) {
+      crossings++
+      assert.ok(y-r>320,'entire pitch below the knees')
+    }
+  }
+  assert.ok(crossings>40)
+  const {x,y,pocket}=ballAt(shots[5],1)
+  assert.deepEqual([x,y,pocket],[350,425,1])
+})
+
+test('the interrupted pitch stays in hand and the other deliveries still release', () => {
+  const photos=story('illegal-2').slice(0,-1)
+  assert.deepEqual(photos.map(s=>s.sheet+':'+s.cell),
+    ['ac-reset:0','ac-reset:1','ac-reset:2','ac-hold:2','ac-reset:3','ac-hold:3'])
+  assert.ok(photos.every(shot=>!shot.ball))
+  for(const id of ['illegal-1','illegal-3'])assert.equal(story(id)[2].cell,8)
+})
+
+test('academy introductions carry the camera through the photo cuts', () => {
+  for (const id of lineup.filter(id=>byId.get(id).beats)) {
+    const shots=story(id).slice(0,-1)
+    const scale=(s,t)=>{
+      const [a,b]=s.zoom, u=trackTime(s.zoomSpan,t)
+      return a+(b-a)*u*u*(3-2*u)
+    }
+    for (let i=1;i<shots.length;i++)assert.equal(scale(shots[i-1],1),scale(shots[i],0),id)
   }
 })

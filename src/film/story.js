@@ -16,7 +16,7 @@ export function originals(id) {
 }
 
 function between(id,index,shot,next) {
-  if(byId.get(id)?.beats) return academyPair(byId.get(id))
+  if(byId.get(id)?.beats) return academyPair(byId.get(id),index)
   return midBatting(id,index) ?? midRuns(id,index,shot,next) ??
     midDefense(id,index,shot,next) ?? midPitches(id,index,shot,next)
 }

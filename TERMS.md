@@ -22,6 +22,12 @@ References to Little League identify the rules being studied. The linked publica
 
 SAFE is provided as is, without warranties of any kind, including accuracy, fitness for a particular purpose, merchantability or noninfringement, to the extent permitted by applicable law. To the same extent, the contributors disclaim liability for losses arising from use of SAFE. This does not limit any rights or liability that the law does not allow to be excluded.
 
+## Optional support
+
+All lessons, exams and completion records are free. When enabled, one-time tips and sponsorships support SAFE independently of Little League. Stripe handles checkout in a separate tab. SAFE does not send practice data to Stripe. Payments do not change your score or grant additional rights to the software or content.
+
+A sponsor contributing US$50 or more can submit one feature request for review. Implementation is not guaranteed. Leave out personal information in the request. If you ask for public credit at checkout, a maintainer will contact you by email to confirm the name to display on the Progress page. Public credit is optional.
+
 ## Local data
 
-Practice progress, assessments, scene notes and settings use this browser's storage when available. Clearing that storage can remove these records. Exported files remain under your control. SAFE has no sign-in or score server. Opening links to external sites is subject to those sites' own policies.
+Practice progress, assessments, scene notes, settings and the support dismissal use this browser's storage when available. Clearing that storage can remove these records. Exported files remain under your control. SAFE has no sign-in or score server. Opening links to external sites is subject to those sites' own policies.
