@@ -6,7 +6,7 @@ import '@fontsource/inter/latin-800.css'
 import '@fontsource/montserrat/latin-900-italic.css'
 import './style.css'
 import {mountCourses} from './courses.js'
-import {offerSupport,supportOnProgress} from './support.js'
+import {offerSupport,supportInFooter,supportOnProgress} from './support.js'
 import {mountExams} from './academy/view.js'
 import {notice,terms,rulesUrl} from './terms.js'
 import { icon,logo } from './icons.js'
@@ -32,6 +32,7 @@ function save(){
 const pages={practice:'Practice',library:'Play library',scenes:'Scenes',exams:'Exams',progress:'Progress'}
 const footer=document.createElement('footer')
 footer.innerHTML='<p>Independent umpire practice · Free to use · No warranty</p><p><a href="'+rulesUrl+'">Little League rulebooks</a> · '+notice+'</p>'
+supportInFooter(footer)
 document.body.append(footer)
 const hints={
   first:'Compare two moments. When does the fielder have both the ball and the base? When does the runner touch first?',

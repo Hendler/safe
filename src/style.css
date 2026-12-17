@@ -368,6 +368,12 @@ canvas.field{height:auto}
 }
 
 /* Optional one-time support, outside the playing and assessment controls. */
+footer .donate{margin-bottom:16px;line-height:1.25;box-shadow:0 3px 7px #101e351c}
+footer .donate .icon{color:#ff7770}
+dialog.support{width:min(510px,92vw);margin:auto;overscroll-behavior:contain}
+dialog.support .icon-btn{width:44px}
+dialog.support .icon-btn:hover{background:var(--paper)}
+dialog.support p{margin-bottom:0}
 .support-details{margin-top:16px}
 .support-details summary{color:#285686;font-size:15px;padding:12px 0}
 .support{
