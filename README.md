@@ -44,18 +44,21 @@ Run `npm run build` for GitHub Pages. After the build, open the project’s `ind
 
 After completing a full practice round or the entire course, learners can give a one-time $5, $10 or $20 tip, or choose a sponsorship of $50 or more. Dismissal persists in the browser. The collapsed **Support SAFE** section on **Progress** remains available. No checkout links appear unless the full set is configured. No Stripe scripts, secret keys, webhooks or app accounts are needed on Pages.
 
-The Hendler/safe Pages build uses the four [public checkout URLs](.github/stripe-links.json). Local builds and forks have no default links. Set the repository variable `SAFE_STRIPE_LINKS` to `off` and rebuild to hide support, or supply a complete JSON object to override the file. Clearing the variable restores the file. Deactivate old links in Stripe to stop accepting payments from previously downloaded copies.
+The Hendler/safe Pages build uses only the four [reviewed checkout URLs](.github/stripe-links.json). Set the GitHub Actions repository variable `SAFE_STRIPE_LINKS` to `off` and rebuild to hide support. Clearing it restores the approved links. Pages ignores other values. Local builds and forks have no checkout by default. Deactivate retired links in Stripe to stop payments from downloaded copies.
 
 If you need to create a new set of links, follow these steps.
 
 1. With the [Stripe CLI](https://docs.stripe.com/stripe-cli), run `stripe login` and check the receiving account with `stripe whoami`. Run `node scripts/setup-stripe.js` for an offline preview. The helper uses the CLI’s login. Keep Stripe API keys out of this repository and GitHub Actions.
 2. Run `node scripts/setup-stripe.js --test` to create or reuse sandbox links. To inspect them locally, run `SAFE_STRIPE_LINKS="$(node scripts/setup-stripe.js --test)" npm run dev -- --mode stripe-test`. Use **Progress** to check each destination, the sponsor minimum and the two optional fields. The production build rejects test links.
-3. Run `node scripts/setup-stripe.js --live` to create or reuse live [Payment Links](https://docs.stripe.com/payment-links/create). This prints one public JSON object mapping 5, 10, 20 and 50 to four distinct checkout URLs. Check them in Stripe before publishing.
-4. Save only that JSON output in the GitHub Actions **repository variable** `SAFE_STRIPE_LINKS`. Run the Pages workflow on main or merge the change to deploy it.
+3. Run `node scripts/setup-stripe.js --live` to create or reuse live [Payment Links](https://docs.stripe.com/payment-links/create). Verify the recipient in Stripe and open each checkout without paying. Check that the button says **Pay**, all amounts are one-time USD amounts, quantity is fixed at one, and sponsorship starts at $50 with a $50 minimum. Disable currency conversion if it changes the displayed currency.
+4. Leave optional phone, address, shipping, saved payment details and marketing collection off. On the sponsorship form, keep both fields optional and display “Please leave out children’s information.” Check existing forms too. The setup helper reuses existing links without editing their text.
+5. Open a pull request to change the four public `https://buy.stripe.com/` URLs in `.github/stripe-links.json` and the approved IDs in `tests/support.test.js`. Check the tier order during review. CI verifies the IDs in both packaged pages before upload. Merging to main deploys the change.
 
 ### Sponsor credits
 
 The $50+ checkout lets a sponsor choose a higher one-time amount. Check successful payments and their [custom fields](https://docs.stripe.com/payment-links/customize) in the Stripe Dashboard. For a paid sponsorship of at least US$50, review the optional `feature` request. Implementation is not guaranteed. When `recognition` is `contact`, confirm the desired public name by email before adding it as a string to `src/sponsors.json` and redeploying. Blank or anonymous selections stay private. Never commit payment records, email addresses, request text or billing names. This manual step keeps payment verification off the client.
+
+Accept removal requests by reply to the confirmation email. Remove the name from `src/sponsors.json` and redeploy. Explain before publication that older downloads and public Git history may retain it. If someone submits a child's information, keep it out of public issues, delete or redact it in private notes and messages, and request redaction through Stripe Support for records you cannot edit.
 
 ## Teach a play
 

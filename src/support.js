@@ -22,7 +22,7 @@ function supportCard(offer) {
     </div>
     <p>One-time tips help us create more practice plays. Every lesson stays free.</p>
     <div class="tip-options"></div>
-    <p class="sponsor-note">At $50 or more, you can submit one feature request for review and opt into a sponsor credit. We’ll confirm your public name by email first.</p>
+    <p class="sponsor-note">At $50 or more, you can submit one feature request for review and opt into a sponsor credit. We’ll confirm your public name by email first. Please leave out children’s information.</p>
     <p class="checkout-note">USD · Stripe opens in a new tab ${icon('external',14)}</p>`
   for(const {amount,url} of links){
     const link=document.createElement('a')

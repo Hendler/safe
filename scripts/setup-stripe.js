@@ -18,7 +18,7 @@ const sponsorFields = {
   'custom_fields[1][optional]': true,
   'custom_fields[1][label][type]': 'custom',
   'custom_fields[1][label][custom]': 'One feature idea for review (no personal details)',
-  'custom_text[submit][message]': 'One-time sponsorship. We publish names only after confirmation. We review requests but cannot guarantee delivery.',
+  'custom_text[submit][message]': 'One-time sponsorship. Please leave out children’s information. We publish names only after confirmation. We review requests but cannot guarantee delivery.',
 }
 
 function priceData(amount) {

@@ -32,18 +32,21 @@ test('a partial or unsafe Stripe configuration fails closed without printing it'
 test('only the local stripe-test dev server can embed sandbox links', async () => {
   const {default:config}=await import('../vite.config.js')
   const before=process.env.SAFE_STRIPE_LINKS
+  const repo=process.env.SAFE_PAGES_REPOSITORY
   try {
+    delete process.env.SAFE_PAGES_REPOSITORY
     process.env.SAFE_STRIPE_LINKS=JSON.stringify(links).replaceAll('/fixture','/test_fixture')
     const options={command:'serve',mode:'stripe-test'}
     assert.equal(config(options).plugins[0].transformIndexHtml().length,4)
     assert.throws(()=>config({...options,command:'build'}),/SAFE_STRIPE_LINKS/)
   } finally {
+    if(repo!==undefined)process.env.SAFE_PAGES_REPOSITORY=repo
     if(before===undefined)delete process.env.SAFE_STRIPE_LINKS
     else process.env.SAFE_STRIPE_LINKS=before
   }
 })
 
-test('Pages uses the SAFE links only on its own deployment and supports overrides and removal', async () => {
+test('Pages only uses reviewed SAFE links and its variable can only disable them', async () => {
   const {pagesStripeLinks}=await import('../scripts/stripe-links.js')
   const env={SAFE_PAGES_REPOSITORY:'Hendler/safe',SAFE_STRIPE_LINKS:''}
   const tags=stripeTags(pagesStripeLinks(env))
@@ -58,7 +61,9 @@ test('Pages uses the SAFE links only on its own deployment and supports override
   assert.deepEqual(stripeTags(pagesStripeLinks({})),[])
   assert.deepEqual(stripeTags(pagesStripeLinks({...env,SAFE_PAGES_REPOSITORY:'another/safe'})),[])
   assert.deepEqual(stripeTags(pagesStripeLinks({...env,SAFE_STRIPE_LINKS:'off'})),[])
-  const override=JSON.stringify(links)
-  assert.equal(pagesStripeLinks({...env,SAFE_STRIPE_LINKS:override}),override)
-  assert.throws(()=>stripeTags(pagesStripeLinks({...env,SAFE_STRIPE_LINKS:'{}'})))
+  for(const setting of [JSON.stringify(links),'{}','not-json']){
+    assert.deepEqual(stripeTags(pagesStripeLinks({...env,SAFE_STRIPE_LINKS:setting})),tags)
+    assert.deepEqual(stripeTags(pagesStripeLinks({SAFE_PAGES_REPOSITORY:'fork/safe',SAFE_STRIPE_LINKS:setting})),[])
+  }
+  assert.equal(pagesStripeLinks({SAFE_STRIPE_LINKS:JSON.stringify(links)}),JSON.stringify(links))
 })
