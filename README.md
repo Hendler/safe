@@ -4,6 +4,8 @@ Practice umpire calls for Little League Baseball Majors regular-season games. Th
 
 Choose a round or topic from **All topics**. Each round has 18 plays, with a new situation on every turn through the six topics.
 
+Open **Play library → Courses** to see all ten rounds and your scorecard progress. Expand one round or use **Expand all** to browse all 60 topics. Tap a topic to practice it, a number to open a particular variation, or the round button to pick up at the first unanswered play. Browsing courses keeps your existing calls.
+
 | Round | Lessons |
 | --- | --- |
 | 1 · Fundamentals | Plays at first, tags at second, fair or foul, catches, uncaught third strikes, infield flies |

@@ -5,6 +5,7 @@ import '@fontsource/inter/latin-700.css'
 import '@fontsource/inter/latin-800.css'
 import '@fontsource/montserrat/latin-900-italic.css'
 import './style.css'
+import {mountCourses} from './courses.js'
 import {offerSupport,supportOnProgress} from './support.js'
 import {mountExams} from './academy/view.js'
 import {notice,terms,rulesUrl} from './terms.js'
@@ -146,6 +147,7 @@ function summary() {
     <div class="actions">
     ${missed.length?`<button class="primary" data-do="misses">Retry missed plays ${icon('repeat',18)}</button>`:''}
     <button class="${missed.length?'secondary':'primary'}" data-do="restart">Practice again</button>
+    <a class="secondary" href="#library/courses">Browse courses</a>
     </div></section>`+scorecard()
   offerSupport(main,state.session)
 }
@@ -154,7 +156,7 @@ const thumbnails=new Map()
 function thumbnail(id){
   if(!state.diagram && (!state.three || byId.get(id).beats)) {
     const {src,size,left,top}=poster(id)
-    return `<div class="photo-tile"><img alt="" loading="lazy" src="${src}" style="width:${size}%;height:${size}%;left:-${left}%;top:-${top}%"></div>`
+    return `<span class="photo-tile"><img alt="" loading="lazy" src="${src}" style="width:${size}%;height:${size}%;left:-${left}%;top:-${top}%"></span>`
   }
   if(!thumbnails.has(id)){
     const t=id.startsWith('first')?.68:id.startsWith('fly')?.54:.74
@@ -164,10 +166,20 @@ function thumbnail(id){
   return `<img src="${thumbnails.get(id)}" alt="" width="540" height="360" loading="lazy">`
 }
 function library(){
+  const courses=location.hash==='#library/courses'
+  const controls=courses
+    ? '<button class="secondary course-toggle" aria-controls="courses">Expand all</button>'
+    : selectTopic(filter)
+  main.innerHTML=heading('Play library',controls)+`
+    <div class="subnav">
+      <button aria-pressed="${!courses&&!savedOnly}" data-do="all">All plays</button>
+      <a href="#library/courses" ${courses?'aria-current="page"':''}>Courses</a>
+      <button aria-pressed="${!courses&&savedOnly}" data-do="saved">Saved</button>
+    </div>`
+  if(courses)return mountCourses(main,state,thumbnail)
   const active=new Set(topicIds(filter))
   const ids=Array.from(byId.keys()).filter(id=>active.has(id)&&(!savedOnly||state.saved.includes(id)))
-  main.innerHTML=heading('Play library',selectTopic(filter))+`
-    <div class="subnav">${['All plays','Saved'].map((text,i)=>`<button aria-pressed="${savedOnly===!!i}" data-do="${i?'saved':'all'}">${text}</button>`).join('')}</div>
+  main.insertAdjacentHTML('beforeend',`
     <div class="catalog">${ids.map(id=>{
       const p=byId.get(id)
       return `<article><button class="tile" data-do="open" data-id="${id}">
@@ -175,7 +187,7 @@ function library(){
         <span>${p.topic} · ${id.at(-1)} of 3</span><strong>${p.title}</strong>
         </button>${bookmark(id)}</article>`
     }).join('')}</div>
-    ${ids.length?'':'<p class="empty">No saved plays here yet. Use the bookmark on a play to save it.</p>'}`
+    ${ids.length?'':'<p class="empty">No saved plays here yet. Use the bookmark on a play to save it.</p>'}`)
 }
 function progress(){
   const history=Object.values(state.history), attempts=history.reduce((n,r)=>n+r.attempts,0)
@@ -340,11 +352,22 @@ document.addEventListener('click',event=>{
       showPlay()
       break
     case 'topic': start(topicIds(topic));break
+    case 'course': {
+      const ids=topic?topicIds(topic):drills[Number(index)].ids
+      newSession(state,ids,false)
+      if(id) state.cursor=ids.indexOf(id)
+      showPlay()
+      break
+    }
     case 'restart': start(page==='practice'?state.session:lineup);break
     case 'misses': start(score(state).missed);break
     case 'review': start(lineup.filter(id=>state.history[id]?.last===false));break
     case 'all':
-    case 'saved': savedOnly=action==='saved';library();break
+    case 'saved':
+      savedOnly=action==='saved'
+      if(location.hash==='#library/courses')location.hash='library'
+      else library()
+      break
   }
 })
 window.addEventListener('storage',event=>{
