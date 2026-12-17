@@ -27,13 +27,8 @@ try {
   await page.locator('[data-do=answer]').first().tap()
   await expect(page.locator('.cue')).toBeVisible()
   await expect(film).toHaveAttribute('data-shot', String(last - 1), {timeout:20000})
-  await page.getByRole('link',{name:'Progress',exact:true}).tap()
-  await expect(page.getByRole('heading',{name:'Your progress',exact:true})).toBeVisible()
   const tags=stripeTags(pagesStripeLinks(process.env))
-  const panel=page.locator('.support-details')
-  await expect(panel).toHaveCount(tags.length ? 1 : 0)
-  if(tags.length){
-    await panel.locator('summary').tap()
+  async function verifyOptions(panel){
     const links=panel.locator('.tip-options a')
     await expect(links).toHaveText(['$5','$10','$20','Sponsor $50+'])
     for(const [i,{attrs}] of tags.entries()){
@@ -43,6 +38,24 @@ try {
       await expect(links.nth(i)).toHaveAttribute('rel','noopener noreferrer')
     }
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+  }
+  const donate=page.getByRole('contentinfo').getByRole('button',{name:'Donate to SAFE'})
+  await expect(donate).toHaveCount(tags.length ? 1 : 0)
+  if(tags.length){
+    await donate.tap()
+    const dialog=page.getByRole('dialog',{name:'Donate to SAFE'})
+    await verifyOptions(dialog)
+    await dialog.getByRole('button',{name:'Close'}).tap()
+    await expect(donate).toBeFocused()
+    console.log('Verified Donate to SAFE in the live mobile footer and all four Stripe destinations without opening checkout.')
+  }
+  await page.getByRole('link',{name:'Progress',exact:true}).tap()
+  await expect(page.getByRole('heading',{name:'Your progress',exact:true})).toBeVisible()
+  const panel=page.locator('.support-details')
+  await expect(panel).toHaveCount(tags.length ? 1 : 0)
+  if(tags.length){
+    await panel.locator('summary').tap()
+    await verifyOptions(panel)
     console.log('Verified all four live SAFE link destinations on mobile without opening checkout.')
   }
   await page.getByRole('link',{name:'Play library',exact:true}).tap()

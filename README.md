@@ -42,7 +42,7 @@ Run `npm run build` for GitHub Pages. After the build, open the project’s `ind
 
 ## Optional Stripe support
 
-After completing a full practice round or the entire course, learners can give a one-time $5, $10 or $20 tip, or choose a sponsorship of $50 or more. Dismissal persists in the browser. The collapsed **Support SAFE** section on **Progress** remains available. No checkout links appear unless the full set is configured. No Stripe scripts, secret keys, webhooks or app accounts are needed on Pages.
+Choose **Donate to SAFE** in the footer of any screen for a one-time $5, $10 or $20 tip or sponsorship of $50 or more. The options open in place and checkout opens in a new tab. Dismissing the invitation after a full round or course hides that invitation in this browser. The footer and **Progress → Support SAFE** remain available. No donation controls appear unless the full set of links is configured. No Stripe scripts, secret keys, webhooks or app accounts are needed on Pages.
 
 The Hendler/safe Pages build uses only the four [reviewed checkout URLs](.github/stripe-links.json). Set the GitHub Actions repository variable `SAFE_STRIPE_LINKS` to `off` and rebuild to hide support. Clearing it restores the approved links. Pages ignores other values. Local builds and forks have no checkout by default. Deactivate retired links in Stripe to stop payments from downloaded copies.
 
