@@ -1,5 +1,6 @@
 import {chromium, expect} from '@playwright/test'
 import {setTimeout as delay} from 'node:timers/promises'
+import {pagesStripeLinks,stripeTags} from './stripe-links.js'
 import {story} from '../src/film/story.js'
 
 const url = new URL(process.env.SITE_URL)
@@ -26,6 +27,24 @@ try {
   await page.locator('[data-do=answer]').first().tap()
   await expect(page.locator('.cue')).toBeVisible()
   await expect(film).toHaveAttribute('data-shot', String(last - 1), {timeout:20000})
+  await page.getByRole('link',{name:'Progress',exact:true}).tap()
+  await expect(page.getByRole('heading',{name:'Your progress',exact:true})).toBeVisible()
+  const tags=stripeTags(pagesStripeLinks(process.env))
+  const panel=page.locator('.support-details')
+  await expect(panel).toHaveCount(tags.length ? 1 : 0)
+  if(tags.length){
+    await panel.locator('summary').tap()
+    const links=panel.locator('.tip-options a')
+    await expect(links).toHaveText(['$5','$10','$20','Sponsor $50+'])
+    for(const [i,{attrs}] of tags.entries()){
+      await expect(links.nth(i)).toBeVisible()
+      await expect(links.nth(i)).toHaveAttribute('href',attrs.content)
+      await expect(links.nth(i)).toHaveAttribute('target','_blank')
+      await expect(links.nth(i)).toHaveAttribute('rel','noopener noreferrer')
+    }
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+    console.log('Verified all four live SAFE link destinations on mobile without opening checkout.')
+  }
   await page.getByRole('link',{name:'Play library',exact:true}).tap()
   await page.getByRole('link',{name:'Courses',exact:true}).tap()
   await page.getByRole('button',{name:'Expand all',exact:true}).tap()

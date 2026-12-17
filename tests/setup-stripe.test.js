@@ -71,6 +71,7 @@ test('one-time tips and sponsorships return only public links, with consent and 
     assert.equal(sponsor['custom_fields[0][dropdown][options][0][value]'],'anonymous')
     assert.equal(sponsor['custom_fields[0][dropdown][options][1][value]'],'contact')
     assert.match(sponsor['custom_fields[1][label][custom]'],/no personal details/)
+    assert.match(sponsor['custom_text[submit][message]'],/leave out children’s information/)
     assert.deepEqual(setup(args,run),urls)
     assert.equal(writes.length,8)
   }

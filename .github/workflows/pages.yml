@@ -26,9 +26,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: npm run build
+      - name: Build and verify checkout links in both pages
+        run: |
+          npm run build
+          node scripts/stripe-links.js
         env:
-          SAFE_STRIPE_LINKS: ${{ vars.SAFE_STRIPE_LINKS }}
+          SAFE_PAGES_REPOSITORY: ${{ github.repository }}
+          SAFE_STRIPE_LINKS: ${{ vars.SAFE_STRIPE_LINKS == 'off' && 'off' || '' }}
           VITE_SOURCE_SHA: ${{ github.sha }}
       - name: Stamp the deployed page with the tested revision
         run: sed -i "s|<head>|<head><meta name='revision' content='$GITHUB_SHA'>|" dist/index.html
@@ -73,4 +77,6 @@ jobs:
       - name: Check the published revision, quiz and scene viewer on mobile
         run: node scripts/verify-live.js
         env:
+          SAFE_PAGES_REPOSITORY: ${{ github.repository }}
+          SAFE_STRIPE_LINKS: ${{ vars.SAFE_STRIPE_LINKS == 'off' && 'off' || '' }}
           SITE_URL: ${{ needs.deploy.outputs.page_url }}
